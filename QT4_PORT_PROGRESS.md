@@ -33,3 +33,60 @@ Spot-checks run to make sure this wasn't a silent false-pass:
 - Per the plan, WP1+ should not start until that verdict is logged.
 - `QT4_PREFIX` remains unset in this environment — later WPs that need real `qmake`/`uic`/`lrelease` (not just `moc`) will hit the same gap; the `libqt4-dev-bin` / `qt4-dev-tools` .debs from `old-releases.ubuntu.com` are a viable unblock if no proper Qt4 prefix is provided (moc lives in `libqt4-dev-bin`, not `qt4-dev-tools` — the latter only ships assistant/linguist/qdoc3 etc.).
 - Branch `qt4-port` was created from `master` in this session (no prior WP had done it) since WP0 output needed a home other than `master`.
+
+---
+
+## 2026-08-11 — WP0.2: QtScript spike
+
+**Status:** done (Sonnet-tier run complete; Fable-tier verdict on QtScript vs. QuickJS still outstanding — see below).
+
+**Toolchain:** same approach as WP0.1 — no `$QT4_PREFIX` in this environment, so pulled `libqt4-dev` (headers), `libqtcore4`/`libqt4-script` (runtime), and `qt4-qmake` (4.8.7) from `old-releases.ubuntu.com` and compiled/linked directly (no `moc` step needed — the harness declares no `QObject` types). The maintainer confirmed they already have working Qt4 builds on both x86 and PPC; this session's run is x86_64 Linux only. See "What's still open" below.
+
+**Harness:** `src/e2e/qt4-spike/` (`qt4-spike.pro`, `main.cpp`, `fixtures/*.json` — real Danbooru/E621 API responses fetched this session, `?limit=20`). Build:
+```
+cd src/sites && npm install && npm run build
+cd ../e2e/qt4-spike && $QT4_PREFIX/bin/qmake qt4-spike.pro && make
+./qt4-spike-runner /path/to/imgbrd-grabber
+```
+
+**Result against the current, unmodified site sources: 4/8 checks failed** — but not diffusely. Full pass/fail table:
+
+| # | Check | Result |
+|---|---|---|
+| 1 | JSON.parse/stringify round-trip (Danbooru fixture) | PASS |
+| 2 | Object.keys / Array.isArray / Object.defineProperty / getters | PASS |
+| 3 | Date.parse ISO+offset+ms (E621 format) | **FAIL** — returns NaN |
+| 4 | Uncaught exception → `.property("lineNumber")` | PASS |
+| 5 | `"use strict"` prologue tolerated | PASS |
+| 6 | Compiled `helper.js` loads cleanly | **FAIL** — SyntaxError |
+| 7 | Danbooru end-to-end (`apis.json.search.parse`) | **FAIL** — SyntaxError |
+| 7 | E621 end-to-end (`apis.json.search.parse`) | **FAIL** — SyntaxError |
+
+All four failures trace back to exactly **three root causes**, isolated by bisection (see below), all "known cheap fix" category — none indicate QtScript itself is structurally broken:
+
+1. **Date.parse gap on ISO+offset+ms (item 3):** exactly what the WP flagged. `Date.parse("2024-01-15T05:00:00.000-04:00")` → `NaN` (expected epoch ms `1705309200000`, verified independently in Python). Non-fatal at runtime — `Math.floor(NaN/1000)` in E621's `parseImage` just yields a `NaN` field, doesn't throw — but does need the anticipated ISO shim. **This is the one item WP0.2 pre-approved as not triggering the QuickJS fallback.**
+
+2. **Reserved word as dot-accessed property, blocking all of `helper.js` (items 6 and, transitively, 7):** `metas[key].default` at `src/sites/helper.ts` (compiles to `helper.js:263-264`, inside `Grabber.parseSearchQuery`). Qt4's QtScript engine (old JSC-derived) rejects ES3-reserved words used via dot-notation `MemberExpression` — ES5 explicitly relaxed this, this engine doesn't implement the relaxation. Confirmed both the general rule (`obj.default` fails, `obj["default"]` works, minimal repro) and that this specific construct is the one and only instance of this pattern anywhere in the compiled site tree (grep swept all of `src/sites/**/*.js`). **Because QtScript parses `helper.js` as a single script, this one occurrence throws a `SyntaxError` for the entire file — every `Grabber.*` pure-JS helper (`mapFields`, `regexToImages`, `pageUrl`, etc.) becomes unavailable for every site**, not just `parseSearchQuery`. This is the actual reason items 6 and 7 both failed before any model-specific issue was even reached.
+
+3. **Reserved word as unquoted object-literal key (item 7, both sites, and pervasively elsewhere):** `tagFormat: { case: "lower" }` (and `default: ...` for a few sites' option configs). Same underlying restriction, the other syntactic position ES5 relaxed (unquoted `IdentifierName` property definitions). Confirmed via minimal repro (`{ default: "x" }` fails, `{ "default": "x" }` works) and swept the full compiled site tree:
+
+   ```
+   == unquoted reserved-word object-literal keys (23 occurrences, 19 files) ==
+   Anime pictures/model.js:119, Booru.io/model.js:26, Danbooru (2.0)/model.js:31,
+   Danbooru/model.js:34, E-Shuushuu/model.js:23, E621/model.js:62,
+   FurAffinity/model.js:4, Gelbooru (0.1)/model.js:13, Gelbooru (0.2)/model.js:14,
+   Hentai Cosplays/model.js:22, Moebooru/model.js:12, NHentai/model.js:41,
+   Newgrounds Art/model.js:37, Nijie/model.js:30, Philomena/model.js:89,
+   Pixiv/model.js:24, Rule34.us Gelbooru/model.js:18, Sankaku/model.js:28,
+   Shimmie/model.js:129, Twitter/model.js:102, Twitter/model.js:106,
+   Zerochan/model.js:29, Zerochan/model.js:37
+   ```
+   Reproducible any time via `src/e2e/qt4-spike/reserved-word-sweep.sh` (also greps the dot-access pattern from #2, in case new instances are introduced later).
+
+**With #2 and #3 patched** (verified locally with a throwaway `sed` patch this session, immediately reverted — not committed, this is a source change outside a spike's scope): **items 6 and 7 pass cleanly for both Danbooru and E621**, including real end-to-end `parse()` calls against the live-fetched fixtures (`images.length=20` both). Nothing else was found lurking behind these three causes — nothing suggests JSON handling, enumeration order, or error-object usability are actually broken (item 4 directly confirms `js-helpers.cpp`'s `.property("lineNumber")` read works: `isError=true`, numeric `lineNumber=2`, matches `engine.uncaughtExceptionLineNumber()`).
+
+**What the next session needs to know:**
+- **Fable-tier verdict is still open**, per the plan: QtScript vs. QuickJS fallback. My read: none of the three findings look structural — JSON round-trips fine, getters/Object.keys/defineProperty all work, exception objects are fully usable, and the two reserved-word issues are mechanical, greppable, one-line-per-site fixes (plus the already-anticipated Date.parse shim). This matches the plan's "known cheap fixes... do NOT trigger the fallback" bucket, but the reserved-word category wasn't literally pre-listed there, so flagging explicitly for Fable to bless rather than assuming it.
+- **The three fixes are not applied anywhere in `src/sites/**` or `src/lib`.** They're real, needed, low-risk changes (safe under the current Qt6 build too — ES5+ engines have always accepted both syntactic positions) but are a source-code change outside WP0.2's investigative scope. Whoever picks up WP2.4 (JS engine shim) needs to land these first, or the helper/site sources need a dedicated small WP before that.
+- **Not yet confirmed on PPC or the maintainer's x86 Qt4 build** — only run here on Linux x86_64. Nothing in these findings is endianness-sensitive (pure parser/JSON/Date semantics), so it should reproduce identically, but that's an assumption pending an actual run. The harness has zero non-Qt dependencies (`$QT4_PREFIX/bin/qmake qt4-spike.pro && make`), so this should be a quick confirmation.
+- Fixture data (`fixtures/*.json`) is committed and dated in the README — will drift from what the live APIs return over time; that's fine for this harness's purpose (structural JS behavior, not data freshness) but don't mistake it for a live-site check (that's WP5.3).
