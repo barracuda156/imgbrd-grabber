@@ -21,7 +21,7 @@ export const source: ISource = {
     name: "Hentai Cosplays",
     modifiers: [],
     tagFormat: {
-        case: "lower",
+        "case": "lower",
         wordSeparator: "-",
     },
     searchFormat: {

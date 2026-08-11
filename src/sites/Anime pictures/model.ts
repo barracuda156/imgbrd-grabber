@@ -115,7 +115,7 @@ export const source: ISource = {
     modifiers: ["width:", "height:", "ratio:", "order:", "filetype:"],
     forcedTokens: ["tags"],
     tagFormat: {
-        case: "lower",
+        "case": "lower",
         wordSeparator: " ",
     },
     searchFormat: {

@@ -101,11 +101,11 @@ const meta: ISource["meta"] = {
     },
     retweets: {
         type: "bool",
-        default: true,
+        "default": true,
     },
     replies: {
         type: "bool",
-        default: true,
+        "default": true,
     },
 };
 

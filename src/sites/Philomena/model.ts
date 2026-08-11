@@ -83,7 +83,7 @@ export const source: ISource = {
     modifiers: ["faved_by:", "width:", "height:", "uploader:", "source_url:", "description:", "sha512_hash:", "aspect_ratio:", ...sortModifiers],
     forcedTokens: [],
     tagFormat: {
-        case: "lower",
+        "case": "lower",
         wordSeparator: " ",
     },
     searchFormat: {

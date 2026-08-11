@@ -141,7 +141,7 @@ export const source: ISource = {
     modifiers: ["score:", "date:", "order:score", "order:score_asc", "order:score_desc", "downvote:", "upvote:"],
     forcedTokens: ["filename", "date"],
     tagFormat: {
-        case: "lower",
+        "case": "lower",
         wordSeparator: "_",
     },
     searchFormat: {

@@ -1,7 +1,7 @@
 export const source: ISource = {
     name: "FurAffinity",
     tagFormat: {
-        case: "lower",
+        "case": "lower",
         wordSeparator: "_",
     },
     searchFormat: {

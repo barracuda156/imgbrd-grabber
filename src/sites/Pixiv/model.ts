@@ -13,7 +13,7 @@ const meta: ISource["meta"] = {
     mode: {
         type: "options",
         options: ["partial", "full",  "tc"],
-        default: "partial",
+        "default": "partial",
     },
     bookmarks: {
         type: "input",

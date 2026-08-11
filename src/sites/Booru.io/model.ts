@@ -27,7 +27,7 @@ export const source: ISource = {
     name: "Booru.io",
     modifiers: [],
     tagFormat: {
-        case: "lower",
+        "case": "lower",
         wordSeparator: "_",
     },
     searchFormat: {

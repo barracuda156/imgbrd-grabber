@@ -38,7 +38,7 @@ const meta: ISource["meta"] = {
     order: {
         type: "options",
         options: ["date", "score",  "views"],
-        default: "date",
+        "default": "date",
     },
     approved: {
         type: "bool",

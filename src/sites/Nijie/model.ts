@@ -29,7 +29,7 @@ const meta: Record<string, MetaField> = {
     },
     type: {
         type: "options",
-        default: "images",
+        "default": "images",
         options: ["images", "doujin", "bookmarks"],
     },
 };

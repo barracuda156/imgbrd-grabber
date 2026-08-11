@@ -46,7 +46,7 @@ function makeTag(tag: any): ITag {
 const meta: Record<string, MetaField> = {
     sort: {
         type: "options",
-        default: "date",
+        "default": "date",
         options: ["popular", "popular-week", "popular-today", "date"],
     }
 };

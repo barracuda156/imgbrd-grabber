@@ -30,7 +30,7 @@ const meta: ISource["meta"] = {
     order: {
         type: "options",
         options: ["id", "fav", "fav-all-time", "fav-3-months", "fav-1-week", "random"],
-        default: "id",
+        "default": "id",
     },
 };
 
@@ -39,7 +39,7 @@ export const source: ISource = {
     modifiers: ["order:id", "order:fav", "order:fav-all-time", "order:fav-3-months", "order:fav-1-week", "order:random"],
     forcedTokens: ["filename", "date"],
     tagFormat: {
-        case: "upper",
+        "case": "upper",
         wordSeparator: " ",
     },
     searchFormat: {

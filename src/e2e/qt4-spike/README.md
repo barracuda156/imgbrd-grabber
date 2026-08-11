@@ -62,10 +62,15 @@ cheap fix" category (none of them indicate QtScript itself is broken):
   casing) and `default:` (assorted option defaults) are the two words that
   actually occur in this codebase.
 
-With both fixed (verified locally with a throwaway patch, not committed — see
-`QT4_PORT_PROGRESS.md`), **items 6 and 7 pass cleanly** for both Danbooru and
-E621, including a real end-to-end `parse()` call against the live-fetched
-fixtures. Nothing else was found lurking behind these three.
+Both are now fixed directly in `src/sites/helper.ts` and the 19 affected
+`src/sites/*/model.ts` files (bracket notation / quoted keys — semantically
+identical, safe under the current Qt6 build too, `npm test` and `tsc` both
+still clean). **Items 6 and 7 pass cleanly** for both Danbooru and E621,
+including a real end-to-end `parse()` call against the live-fetched fixtures.
+Nothing else was found lurking behind these three. **Flagged for Fable review**
+per `QT4_PORT_PROGRESS.md` — not because the fix is risky (it's a no-op under
+any ES5+ engine), but because it's a source change made opportunistically
+during an investigative WP rather than a purpose-built WP of its own.
 
 Re-run the reserved-word census any time with:
 ```
@@ -77,9 +82,8 @@ Re-run the reserved-word census any time with:
 - This was run on Linux x86_64 only. Nothing here is endianness-sensitive (pure
   JS-engine parse/JSON/Date semantics), so it should reproduce identically on
   your PPC/x86 Qt4 builds, but hasn't been confirmed there yet.
-- The three fixes above are not applied to `src/sites/**/*.ts` — that's a source
-  change outside this spike's scope (investigative only). Logged as required,
-  well-understood follow-up work; see `QT4_PORT_PROGRESS.md` for exact locations.
+- The reserved-word fixes (#2 and #3) are committed on this branch; the
+  Date.parse shim (#1) is not written yet (that belongs to WP2.4).
 - **Fable-tier verdict is still open**, per the plan: QtScript vs. QuickJS
   fallback. My read: none of these three findings look structural (JSON isn't
   broken, enumeration order wasn't tested to be wrong, error objects work fine

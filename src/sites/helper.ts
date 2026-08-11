@@ -278,8 +278,8 @@ Grabber.parseSearchQuery = (query: string, metas: Record<string, MetaField>): Re
 
     // Default values
     for (const key in metas) {
-        if (metas[key].default) {
-            ret[key] = metas[key].default;
+        if (metas[key]["default"]) {
+            ret[key] = metas[key]["default"];
         }
     }
 

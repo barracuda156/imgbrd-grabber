@@ -26,7 +26,7 @@ export const source: ISource = {
     modifiers: [],
     forcedTokens: ["*"],
     tagFormat: {
-        case: "lower",
+        "case": "lower",
         wordSeparator: " ",
     },
     searchFormat: {
