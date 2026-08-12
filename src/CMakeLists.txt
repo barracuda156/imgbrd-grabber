@@ -129,6 +129,10 @@ endif()
 find_package(Qt4 4.8.0 REQUIRED QtCore QtGui QtNetwork QtScript QtSql QtXml QtTest)
 message(STATUS "Qt4 version: ${QTVERSION}")
 
+# qjson4: Qt5's QJson* backported to Qt4 (vendored). Visible to every target so
+# '#include <QJsonObject>' keeps resolving exactly as it did under Qt6.
+include_directories("${CMAKE_CURRENT_SOURCE_DIR}/lib/vendor/qjson4")
+
 add_subdirectory(lib)
 add_subdirectory(gui)
 add_subdirectory(cli)
