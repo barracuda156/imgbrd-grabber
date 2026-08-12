@@ -32,7 +32,7 @@ void GetDetailsCliCommand::run()
 	m_image = new Image(m_sites[0], details, m_profile);
 	m_image->setPromoteDetailParsWarn(true);
 
-	connect(m_image, &Image::finishedLoadingTags, this, &GetDetailsCliCommand::finishedLoading);
+	connect(m_image, SIGNAL(finishedLoadingTags(Image::LoadTagsResult)), this, SLOT(finishedLoading()));
 	m_image->loadDetails();
 }
 

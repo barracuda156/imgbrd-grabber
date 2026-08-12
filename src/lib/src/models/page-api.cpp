@@ -146,7 +146,7 @@ void PageApi::load(bool rateLimit, bool force)
 	setReply(m_isPost
 		? m_site->post(m_url, m_payload, type, QUrl(), "", nullptr, m_headers)
 		: m_site->get(m_url, type, QUrl(), "", nullptr, m_headers));
-	connect(m_reply, &NetworkReply::finished, this, &PageApi::parse);
+	connect(m_reply, SIGNAL(finished()), this, SLOT(parse()));
 }
 void PageApi::abort()
 {

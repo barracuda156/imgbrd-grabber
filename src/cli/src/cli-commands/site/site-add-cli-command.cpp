@@ -1,6 +1,7 @@
 #include "site-add-cli-command.h"
 #include <QDebug>
 #include <utility>
+#include "functor-slot.h"
 #include "models/profile.h"
 #include "models/site.h"
 #include "models/site-factory.h"
@@ -72,7 +73,7 @@ void SiteAddCliCommand::run()
 	// Otherwise, we need to guess which type this site is
 	SourceGuesser sourceGuesser(url, m_profile->getSources().values(), this);
 	// TODO: show a progress bar
-	connect(&sourceGuesser, &SourceGuesser::finished, [&](Source *source) {
+	connectFunctorSourcePtr(&sourceGuesser, SIGNAL(finished(Source*)), &sourceGuesser, [&](Source *source) {
 		if (source == nullptr) {
 			qWarning() << "The source could not be guessed:" << url;
 			emit finished(1);

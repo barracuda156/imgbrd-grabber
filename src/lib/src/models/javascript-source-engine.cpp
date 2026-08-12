@@ -22,7 +22,7 @@ JavaScriptSourceEngine::JavaScriptSourceEngine(QString path, QString helperFile,
 	load();
 
 	m_watcher.addPath(m_path);
-	connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, &JavaScriptSourceEngine::reload);
+	connect(&m_watcher, SIGNAL(fileChanged(QString)), this, SLOT(reload()));
 }
 
 void JavaScriptSourceEngine::load()

@@ -21,8 +21,8 @@ bool FileDownloader::start(NetworkReply *reply, const QString &path)
 	m_reply = reply;
 
 	if (ok) {
-		connect(reply, &NetworkReply::readyRead, this, &FileDownloader::replyReadyRead);
-		connect(reply, &NetworkReply::finished, this, &FileDownloader::replyFinished);
+		connect(reply, SIGNAL(readyRead()), this, SLOT(replyReadyRead()));
+		connect(reply, SIGNAL(finished()), this, SLOT(replyFinished()));
 	} else {
 		log(QStringLiteral("Unable to open file '%1': %2 (%3)").arg(path, m_file.errorString(), QString::number(m_file.error())), Logger::Error);
 	}

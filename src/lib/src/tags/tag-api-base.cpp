@@ -36,7 +36,7 @@ void TagApiBase::load(bool rateLimit)
 
 	Site::QueryType type = rateLimit ? Site::QueryType::Retry : Site::QueryType::List;
 	m_reply = m_site->get(m_url, type, {}, "", nullptr, m_headers);
-	connect(m_reply, &NetworkReply::finished, this, &TagApiBase::parseInternal);
+	connect(m_reply, SIGNAL(finished()), this, SLOT(parseInternal()));
 }
 
 void TagApiBase::abort()

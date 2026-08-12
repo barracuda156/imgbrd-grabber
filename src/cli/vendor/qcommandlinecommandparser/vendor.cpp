@@ -6,7 +6,6 @@
 #  include <qt_windows.h>
 #endif
 
-using namespace Qt::StringLiterals;
 
 
 // Taken as-is from `QCommandLineParser`
@@ -48,8 +47,8 @@ void showParserMessage(const QString &message, MessageType type)
 // Taken as-is from `QCommandLineParser`
 QString wrapText(const QString &names, int optionNameMaxWidth, const QString &description)
 {
-	const auto nl = u'\n';
-	const auto indentation = "  "_L1;
+	const QChar nl = QLatin1Char('\n');
+	const QString indentation = QLatin1String("  ");
 
 	// In case the list of option names is very long, wrap it as well
 	int nameIndex = 0;
@@ -60,20 +59,20 @@ QString wrapText(const QString &names, int optionNameMaxWidth, const QString &de
 	};
 
 	QString text;
-	qsizetype lineStart = 0;
-	qsizetype lastBreakable = -1;
+	int lineStart = 0;
+	int lastBreakable = -1;
 	const int max = 79 - (indentation.size() + optionNameMaxWidth + 1);
 	int x = 0;
-	const qsizetype len = description.size();
+	const int len = description.size();
 
-	for (qsizetype i = 0; i < len; ++i) {
+	for (int i = 0; i < len; ++i) {
 		++x;
 		const QChar c = description.at(i);
 		if (c.isSpace())
 			lastBreakable = i;
 
-		qsizetype breakAt = -1;
-		qsizetype nextLineStart = -1;
+		int breakAt = -1;
+		int nextLineStart = -1;
 		if (x > max && lastBreakable != -1) {
 			// time to break and we know where
 			breakAt = lastBreakable;
@@ -89,10 +88,10 @@ QString wrapText(const QString &names, int optionNameMaxWidth, const QString &de
 		}
 
 		if (breakAt != -1) {
-			const qsizetype numChars = breakAt - lineStart;
+			const int numChars = breakAt - lineStart;
 			//qDebug() << "breakAt=" << description.at(breakAt) << "breakAtSpace=" << breakAtSpace << lineStart << "to" << breakAt << description.mid(lineStart, numChars);
-			text += indentation + nextNameSection().leftJustified(optionNameMaxWidth) + u' ';
-			text += QStringView{description}.mid(lineStart, numChars);
+			text += indentation + nextNameSection().leftJustified(optionNameMaxWidth) + QLatin1Char(' ');
+			text += description.mid(lineStart, numChars);
 			text += nl;
 			x = 0;
 			lastBreakable = -1;
@@ -113,20 +112,18 @@ QString wrapText(const QString &names, int optionNameMaxWidth, const QString &de
 // Taken and adapted from `QCommandLineParserPrivate::helpText`
 QString optionName(const QCommandLineOption &option)
 {
-	if (option.flags() & QCommandLineOption::HiddenFromHelp) {
-		return {};
-	}
+	// Qt 5.5 backport has no QCommandLineOption::flags()/HiddenFromHelp (5.6+)
 
 	const QStringList optionNames = option.names();
 	QString optionNamesString;
 	for (const QString &optionName : optionNames) {
 		const int numDashes = optionName.size() == 1 ? 1 : 2;
-		optionNamesString += QLatin1StringView("--", numDashes) + optionName + ", "_L1;
+		optionNamesString += QString::fromLatin1("--", numDashes) + optionName + QLatin1String(", ");
 	}
 	if (!optionNames.isEmpty())
 		optionNamesString.chop(2); // remove trailing ", "
 	const auto valueName = option.valueName();
 	if (!valueName.isEmpty())
-		optionNamesString += " <"_L1 + valueName + u'>';
+		optionNamesString += QLatin1String(" <") + valueName + QLatin1Char('>');
 	return optionNamesString;
 }

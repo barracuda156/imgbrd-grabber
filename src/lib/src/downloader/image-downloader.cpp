@@ -108,7 +108,7 @@ void ImageDownloader::save()
 	}
 
 	log(QStringLiteral("Not enough information to directly load the image (from blacklist: %1 / from file url: %2 / from filename tags: %3/%4)").arg(blacklistNeedTags).arg(needFileUrl).arg(filenameNeedTags).arg(needTags), Logger::Info);
-	connect(m_image.data(), &Image::finishedLoadingTags, this, &ImageDownloader::loadedSave);
+	connect(m_image.data(), SIGNAL(finishedLoadingTags(Image::LoadTagsResult)), this, SLOT(loadedSave(Image::LoadTagsResult)));
 	m_image->loadDetails();
 }
 
@@ -179,7 +179,7 @@ void ImageDownloader::abort()
 
 void ImageDownloader::loadedSave(Image::LoadTagsResult result)
 {
-	disconnect(m_image.data(), &Image::finishedLoadingTags, this, &ImageDownloader::loadedSave);
+	disconnect(m_image.data(), SIGNAL(finishedLoadingTags(Image::LoadTagsResult)), this, SLOT(loadedSave(Image::LoadTagsResult)));
 
 	// Detect error when loading an image's tags
 	if (result != Image::LoadTagsResult::Ok) {
@@ -269,9 +269,9 @@ void ImageDownloader::loadedSave(Image::LoadTagsResult result)
 
 void ImageDownloader::loadImage(bool rateLimit)
 {
-	connect(&m_fileDownloader, &FileDownloader::success, this, &ImageDownloader::success, Qt::UniqueConnection);
-	connect(&m_fileDownloader, &FileDownloader::networkError, this, &ImageDownloader::networkError, Qt::UniqueConnection);
-	connect(&m_fileDownloader, &FileDownloader::writeError, this, &ImageDownloader::writeError, Qt::UniqueConnection);
+	connect(&m_fileDownloader, SIGNAL(success()), this, SLOT(success()), Qt::UniqueConnection);
+	connect(&m_fileDownloader, SIGNAL(networkError(NetworkReply::NetworkError,QString)), this, SLOT(networkError(NetworkReply::NetworkError,QString)), Qt::UniqueConnection);
+	connect(&m_fileDownloader, SIGNAL(writeError()), this, SLOT(writeError()), Qt::UniqueConnection);
 
 	// Delete previous replies for retries
 	if (m_reply != nullptr) {
@@ -282,7 +282,7 @@ void ImageDownloader::loadImage(bool rateLimit)
 	Site *site = m_image->parentSite();
 	m_reply = site->get(site->fixUrl(m_url.toString()), rateLimit ? Site::QueryType::Retry : Site::QueryType::Img, m_image->parentUrl(), QStringLiteral("image"), m_image.data());
 	m_reply->setParent(this);
-	connect(m_reply, &NetworkReply::downloadProgress, this, &ImageDownloader::downloadProgressImage);
+	connect(m_reply, SIGNAL(downloadProgress(qint64,qint64)), this, SLOT(downloadProgressImage(qint64,qint64)));
 
 	// Create download root directory
 	const QString rootDir = m_temporaryPath.section(QDir::separator(), 0, -2);

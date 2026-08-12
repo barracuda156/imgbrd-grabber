@@ -75,7 +75,7 @@ Page::Page(Profile *profile, Site *site, const QList<Site*> &sites, SearchQuery 
 
 		auto *pageApi = new PageApi(this, profile, m_site, api, m_query, page, limit, postFilter, smart, parent, pool, lastPageInformation);
 		if (m_pageApis.count() == 0) {
-			connect(pageApi, &PageApi::httpsRedirect, this, &Page::httpsRedirectSlot);
+			connect(pageApi, SIGNAL(httpsRedirect()), this, SLOT(httpsRedirectSlot()));
 		}
 		m_pageApis.append(pageApi);
 		if (api->getName() == QLatin1String("Html") && m_regexApi < 0) {
@@ -139,7 +139,7 @@ void Page::load(bool rateLimit)
 		return;
 	}
 
-	connect(m_pageApis[m_currentApi], &PageApi::finishedLoading, this, &Page::loadFinished);
+	connect(m_pageApis[m_currentApi], SIGNAL(finishedLoading(PageApi*,PageApi::LoadResult)), this, SLOT(loadFinished(PageApi*,PageApi::LoadResult)));
 	m_pageApis[m_currentApi]->load(rateLimit);
 }
 void Page::loadFinished(PageApi *api, PageApi::LoadResult status)
@@ -175,7 +175,7 @@ void Page::loadTags()
 		return;
 	}
 
-	connect(m_pageApis[m_regexApi], &PageApi::finishedLoading, this, &Page::loadTagsFinished);
+	connect(m_pageApis[m_regexApi], SIGNAL(finishedLoading(PageApi*,PageApi::LoadResult)), this, SLOT(loadTagsFinished(PageApi*,PageApi::LoadResult)));
 	m_pageApis[m_regexApi]->load();
 }
 void Page::loadTagsFinished(PageApi *api, PageApi::LoadResult status)

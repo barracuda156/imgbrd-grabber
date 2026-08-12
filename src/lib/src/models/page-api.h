@@ -71,7 +71,7 @@ class PageApi : public QObject
 		void clear();
 
 	signals:
-		void finishedLoading(PageApi*, LoadResult);
+		void finishedLoading(PageApi*, PageApi::LoadResult);
 		void finishedLoadingTags(PageApi*);
 		void httpsRedirect();
 

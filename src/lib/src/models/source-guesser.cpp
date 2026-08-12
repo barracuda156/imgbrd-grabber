@@ -38,7 +38,7 @@ Source *SourceGuesser::start()
 				do {
 					reply = m_manager->get(QNetworkRequest(getUrl));
 					QEventLoop loop;
-					connect(reply, &NetworkReply::finished, &loop, &QEventLoop::quit);
+					connect(reply, SIGNAL(finished()), &loop, SLOT(quit()));
 					loop.exec();
 
 					getUrl = reply->attribute(QNetworkRequest::RedirectionTargetAttribute).toUrl();

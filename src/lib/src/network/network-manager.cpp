@@ -97,7 +97,7 @@ void NetworkManager::next()
 	QPointer<NetworkReply> reply = pair.second;
 
 	if (!reply.isNull() && reply->isRunning()) {
-		connect(reply, &NetworkReply::finished, this, &NetworkManager::next);
+		connect(reply, SIGNAL(finished()), this, SLOT(next()));
 		m_throttlingManager.start(type, reply);
 	} else {
 		next();

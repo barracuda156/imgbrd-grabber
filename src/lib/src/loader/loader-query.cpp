@@ -17,7 +17,7 @@ LoaderQuery::LoaderQuery(Profile *profile, Site *site, QMap<QString, QVariant> o
 bool LoaderQuery::start()
 {
 	QEventLoop loop;
-	QObject::connect(m_site, &Site::loggedIn, &loop, &QEventLoop::quit);
+	QObject::connect(m_site, SIGNAL(loggedIn(Site*,Site::LoginResult)), &loop, SLOT(quit()));
 	m_site->login();
 	loop.exec();
 
@@ -46,8 +46,8 @@ LoaderData LoaderQuery::next()
 	// Load results
 	QEventLoop loop;
 	Page request(m_profile, m_site, { m_site }, tags, page + m_offset, perPage, postFiltering, true, nullptr);
-	QObject::connect(&request, &Page::finishedLoading, &loop, &QEventLoop::quit);
-	QObject::connect(&request, &Page::failedLoading, &loop, &QEventLoop::quit);
+	QObject::connect(&request, SIGNAL(finishedLoading(Page*)), &loop, SLOT(quit()));
+	QObject::connect(&request, SIGNAL(failedLoading(Page*)), &loop, SLOT(quit()));
 	request.load(false);
 	loop.exec();
 

@@ -34,8 +34,8 @@ void LoadTagDatabaseCliCommand::loadNext()
 	Site *site = m_sites.takeFirst();
 
 	auto *loader = new TagListLoader(m_profile, site, m_minTagCount, this);
-	connect(loader, &TagListLoader::finished, this, &LoadTagDatabaseCliCommand::finishedLoading);
-	connect(loader, &TagListLoader::finished, loader, &TagListLoader::deleteLater);
+	connect(loader, SIGNAL(finished()), this, SLOT(finishedLoading()));
+	connect(loader, SIGNAL(finished()), loader, SLOT(deleteLater()));
 	loader->start();
 }
 

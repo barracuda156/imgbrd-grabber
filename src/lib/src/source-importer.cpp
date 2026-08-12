@@ -14,7 +14,7 @@
 SourceImporter::SourceImporter(Profile *profile, QObject *parent)
 	: QObject(parent), m_profile(profile), m_manager(new QNetworkAccessManager(this))
 {
-	connect(m_manager, &QNetworkAccessManager::finished, this, &SourceImporter::finishedLoading);
+	connect(m_manager, SIGNAL(finished(QNetworkReply*)), this, SLOT(finishedLoading(QNetworkReply*)));
 }
 
 void SourceImporter::load(const QUrl &url) const

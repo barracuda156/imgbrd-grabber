@@ -9,6 +9,7 @@
 #include "downloader/download-query-group.h"
 #include "downloader/image-downloader.h"
 #include "functions.h"
+#include "functor-slot.h"
 #include "loader/pack-loader.h"
 #include "logger.h"
 #include "models/api/api.h"
@@ -31,7 +32,7 @@ void loadMoreDetails(const QList<QSharedPointer<Image>> &images)
 		}
 		runningRequests++;
 		image->loadDetails();
-		QObject::connect(image.data(), &Image::finishedLoadingTags, [&](){
+		connectFunctor(image.data(), SIGNAL(finishedLoadingTags(Image::LoadTagsResult)), image.data(), [&](){
 			work--;
 			runningRequests--;
 			if (!work) {
@@ -56,7 +57,7 @@ QList<Page*> Downloader::getAllPagesTags()
 		auto *page = new Page(m_profile, site, m_sites, m_tags, m_page, m_perPage, m_postFiltering, true, this);
 
 		QEventLoop loop;
-		QObject::connect(page, &Page::finishedLoadingTags, &loop, &QEventLoop::quit, Qt::QueuedConnection);
+		QObject::connect(page, SIGNAL(finishedLoadingTags(Page*)), &loop, SLOT(quit()), Qt::QueuedConnection);
 		page->loadTags();
 		loop.exec();
 
@@ -148,7 +149,7 @@ void Downloader::getTags()
 			auto *tagApi = new TagApi(m_profile, site, api, m_page + p, m_perPage, "count", this);
 
 			QEventLoop loop;
-			QObject::connect(tagApi, &TagApi::finishedLoading, &loop, &QEventLoop::quit, Qt::QueuedConnection);
+			QObject::connect(tagApi, SIGNAL(finishedLoading(TagApiBase*,TagApiBase::LoadResult)), &loop, SLOT(quit()), Qt::QueuedConnection);
 			tagApi->load();
 			loop.exec();
 
@@ -217,7 +218,7 @@ void Downloader::getImages()
 		}
 
 		QEventLoop loop;
-		QObject::connect(&dwl, &ImageDownloader::saved, &loop, &QEventLoop::quit, Qt::QueuedConnection);
+		QObject::connect(&dwl, SIGNAL(saved(QSharedPointer<Image>,QList<ImageSaveResult>)), &loop, SLOT(quit()), Qt::QueuedConnection);
 		dwl.save();
 		loop.exec();
 

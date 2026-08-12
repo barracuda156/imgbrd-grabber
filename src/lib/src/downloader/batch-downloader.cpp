@@ -98,13 +98,13 @@ void BatchDownloader::login()
 	setCurrentStep(BatchDownloadStep::Login);
 
 	Site *site = m_query->site;
-	connect(site, &Site::loggedIn, this, &BatchDownloader::loginFinished, Qt::QueuedConnection);
+	connect(site, SIGNAL(loggedIn(Site*,Site::LoginResult)), this, SLOT(loginFinished()), Qt::QueuedConnection);
 	site->login();
 }
 
 void BatchDownloader::loginFinished()
 {
-	disconnect(m_query->site, &Site::loggedIn, this, &BatchDownloader::loginFinished);
+	disconnect(m_query->site, SIGNAL(loggedIn(Site*,Site::LoginResult)), this, SLOT(loginFinished()));
 
 	auto *group = dynamic_cast<DownloadQueryGroup*>(m_query);
 	if (group != nullptr) {
@@ -194,7 +194,7 @@ void BatchDownloader::loadImage(const QSharedPointer<Image> &img)
 	if (!getBlacklisted) {
 		imgDownloader->setBlacklist(&m_profile->getBlacklist());
 	}
-	connect(imgDownloader, &ImageDownloader::saved, this, &BatchDownloader::loadImageFinished, Qt::UniqueConnection);
+	connect(imgDownloader, SIGNAL(saved(QSharedPointer<Image>,QList<ImageSaveResult>)), this, SLOT(loadImageFinished(QSharedPointer<Image>,QList<ImageSaveResult>)), Qt::UniqueConnection);
 	m_imageDownloaders[img] = imgDownloader;
 	imgDownloader->save();
 }

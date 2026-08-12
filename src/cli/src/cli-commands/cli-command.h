@@ -12,8 +12,10 @@ class CliCommand : public QObject
 		explicit CliCommand(QObject *parent = nullptr);
 
 		virtual bool validate() = 0;
-		virtual void run() = 0;
 		virtual int execute();
+
+	public slots:
+		virtual void run() = 0;
 
 	signals:
 		void finished(int code);

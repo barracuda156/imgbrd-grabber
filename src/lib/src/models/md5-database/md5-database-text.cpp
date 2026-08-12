@@ -16,7 +16,7 @@ Md5DatabaseText::Md5DatabaseText(QString path, QSettings *settings)
 	// Connect the timer to the flush slot
 	m_flushTimer.setSingleShot(true);
 	m_flushTimer.setInterval(m_settings->value("md5_flush_interval", 1000).toInt());
-	connect(&m_flushTimer, &QTimer::timeout, this, &Md5DatabaseText::flush);
+	connect(&m_flushTimer, SIGNAL(timeout()), this, SLOT(flush()));
 }
 
 Md5DatabaseText::~Md5DatabaseText()

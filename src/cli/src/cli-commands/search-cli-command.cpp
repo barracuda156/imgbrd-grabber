@@ -16,7 +16,7 @@ QList<Page*> SearchCliCommand::getTagsForAllPages()
 		auto *page = new Page(m_profile, site, m_sites, m_tags, m_page, m_perPage, m_postFiltering, true, this);
 
 		QEventLoop loop;
-		connect(page, &Page::finishedLoadingTags, &loop, &QEventLoop::quit, Qt::QueuedConnection);
+		connect(page, SIGNAL(finishedLoadingTags(Page*)), &loop, SLOT(quit()), Qt::QueuedConnection);
 		page->loadTags();
 		loop.exec();
 

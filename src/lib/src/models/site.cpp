@@ -53,7 +53,7 @@ Site::Site(QString url, SourceEngine *engine, ReadWritePath dir, Profile *profil
 	diskCache->setMaximumCacheSize(50 * 1024 * 1024);
 	m_manager->setCache(diskCache);
 
-	connect(engine, &SourceEngine::changed, this, &Site::loadConfig);
+	connect(engine, SIGNAL(changed()), this, SLOT(loadConfig()));
 	loadConfig();
 }
 
@@ -229,7 +229,7 @@ void Site::login(bool force)
 
 	m_loggedIn = LoginStatus::Pending;
 
-	connect(m_login, &Login::loggedIn, this, &Site::loginFinished);
+	connect(m_login, SIGNAL(loggedIn(Login::Result)), this, SLOT(loginFinished(Login::Result)));
 	m_login->login();
 }
 

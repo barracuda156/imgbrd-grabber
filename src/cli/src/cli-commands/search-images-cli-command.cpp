@@ -5,6 +5,7 @@
 #include <QSettings>
 #include <utility>
 #include "downloader/download-query-group.h"
+#include "functor-slot.h"
 #include "loader/pack-loader.h"
 #include "logger.h"
 #include "models/image.h"
@@ -84,7 +85,7 @@ void SearchImagesCliCommand::loadMoreDetails(const QList<QSharedPointer<Image>> 
 		}
 		runningRequests++;
 		image->loadDetails();
-		QObject::connect(image.data(), &Image::finishedLoadingTags, [&](){
+		connectFunctor(image.data(), SIGNAL(finishedLoadingTags(Image::LoadTagsResult)), image.data(), [&](){
 			work--;
 			runningRequests--;
 			if (!work) {

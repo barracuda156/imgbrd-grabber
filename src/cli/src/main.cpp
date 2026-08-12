@@ -7,6 +7,7 @@
 #include "cli.h"
 #include "functions.h"
 #include "logger.h"
+#include "metatypes.h"
 #include "models/profile.h"
 
 
@@ -20,6 +21,8 @@ int main(int argc, char *argv[])
 	QSettings::setDefaultFormat(QSettings::IniFormat);
 
 	Logger::getInstance().initialize();
+
+	registerMetaTypes();
 
 	Profile profile(savePath());
 	profile.purgeTemp(24 * 60 * 60);

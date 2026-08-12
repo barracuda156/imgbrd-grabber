@@ -8,7 +8,7 @@
 Exiftool::Exiftool(QObject *parent)
 	: QObject(parent)
 {
-	connect(&m_process, &QProcess::readyReadStandardError, this, &Exiftool::onError);
+	connect(&m_process, SIGNAL(readyReadStandardError()), this, SLOT(onError()));
 }
 
 

@@ -22,7 +22,7 @@ void SourceRegistry::load()
 	request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
 
 	NetworkReply *reply = m_manager->get(request);
-	connect(reply, &NetworkReply::finished, this, &SourceRegistry::jsonLoaded);
+	connect(reply, SIGNAL(finished()), this, SLOT(jsonLoaded()));
 }
 
 void SourceRegistry::jsonLoaded()

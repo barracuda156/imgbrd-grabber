@@ -47,7 +47,7 @@ void HttpLogin::login()
 	if (!m_auth->csrfUrl().isEmpty()) {
 		QEventLoop loop;
 		NetworkReply *reply = m_site->get(m_site->fixUrl(m_auth->csrfUrl()), Site::QueryType::UnknownType);
-		QObject::connect(reply, &NetworkReply::finished, &loop, &QEventLoop::quit);
+		QObject::connect(reply, SIGNAL(finished()), &loop, SLOT(quit()));
 		loop.exec();
 
 		// Loading error
@@ -78,7 +78,7 @@ void HttpLogin::login()
 	}
 
 	m_loginReply = reply;
-	connect(m_loginReply, &NetworkReply::finished, this, &HttpLogin::loginFinished);
+	connect(m_loginReply, SIGNAL(finished()), this, SLOT(loginFinished()));
 }
 
 void HttpLogin::loginFinished()

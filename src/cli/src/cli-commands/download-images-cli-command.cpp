@@ -36,7 +36,7 @@ void DownloadImagesCliCommand::run()
 		}
 
 		QEventLoop loop;
-		QObject::connect(&dwl, &ImageDownloader::saved, &loop, &QEventLoop::quit, Qt::QueuedConnection);
+		QObject::connect(&dwl, SIGNAL(saved(QSharedPointer<Image>,QList<ImageSaveResult>)), &loop, SLOT(quit()), Qt::QueuedConnection);
 		dwl.save();
 		loop.exec();
 	}

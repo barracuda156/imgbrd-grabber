@@ -29,7 +29,7 @@ NetworkReply::~NetworkReply()
 void NetworkReply::init()
 {
 	timer.setSingleShot(true);
-	connect(&timer, &QTimer::timeout, this, &NetworkReply::startNow);
+	connect(&timer, SIGNAL(timeout()), this, SLOT(startNow()));
 }
 
 
@@ -132,10 +132,11 @@ void NetworkReply::startNow()
 		m_reply = m_manager->get(m_request);
 	}
 
-	connect(m_reply, &QNetworkReply::readyRead, this, &NetworkReply::readyRead);
-	connect(m_reply, &QNetworkReply::downloadProgress, this, &NetworkReply::downloadProgress);
+	connect(m_reply, SIGNAL(readyRead()), this, SIGNAL(readyRead()));
+	connect(m_reply, SIGNAL(downloadProgress(qint64,qint64)), this, SIGNAL(downloadProgress(qint64,qint64)));
+	// QT4-TODO: QNetworkReply::redirected does not exist in Qt4 (added in Qt 5.6); no equivalent signal available
 	connect(m_reply, &QNetworkReply::redirected, this, &NetworkReply::redirected);
-	connect(m_reply, &QNetworkReply::finished, this, &NetworkReply::finished);
+	connect(m_reply, SIGNAL(finished()), this, SIGNAL(finished()));
 
 	m_reply->setParent(this);
 }

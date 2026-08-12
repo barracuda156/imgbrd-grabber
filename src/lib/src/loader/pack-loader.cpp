@@ -20,7 +20,7 @@ bool PackLoader::start(bool login)
 	// Login to the site
 	if (login) {
 		QEventLoop loop;
-		QObject::connect(m_site, &Site::loggedIn, &loop, &QEventLoop::quit, Qt::QueuedConnection);
+		QObject::connect(m_site, SIGNAL(loggedIn(Site*,Site::LoginResult)), &loop, SLOT(quit()), Qt::QueuedConnection);
 		m_site->login();
 		loop.exec();
 	}
@@ -83,8 +83,8 @@ QList<QSharedPointer<Image>> PackLoader::next()
 		// Load next page/gallery
 		QEventLoop loop;
 		Page *page = gallery ? m_pendingGalleries.dequeue() : m_pendingPages.dequeue();
-		QObject::connect(page, &Page::finishedLoading, &loop, &QEventLoop::quit);
-		QObject::connect(page, &Page::failedLoading, &loop, &QEventLoop::quit);
+		QObject::connect(page, SIGNAL(finishedLoading(Page*)), &loop, SLOT(quit()));
+		QObject::connect(page, SIGNAL(failedLoading(Page*)), &loop, SLOT(quit()));
 		page->load(false);
 		loop.exec();
 		emit finishedPage(page);

@@ -29,7 +29,7 @@ void ProgramUpdater::checkForUpdates() const
 	const QNetworkRequest request(url);
 
 	auto *reply = m_networkAccessManager->get(request);
-	connect(reply, &NetworkReply::finished, this, &ProgramUpdater::checkForUpdatesDone);
+	connect(reply, SIGNAL(finished()), this, SLOT(checkForUpdatesDone()));
 }
 
 void ProgramUpdater::checkForUpdatesDone()
@@ -91,8 +91,8 @@ void ProgramUpdater::downloadUpdate()
 	log(QStringLiteral("Downloading installer from \"%1\".").arg(url.toString()));
 
 	m_downloadReply = m_networkAccessManager->get(request);
-	connect(m_downloadReply, &NetworkReply::downloadProgress, this, &ProgramUpdater::downloadProgress);
-	connect(m_downloadReply, &NetworkReply::finished, this, &ProgramUpdater::downloadDone);
+	connect(m_downloadReply, SIGNAL(downloadProgress(qint64,qint64)), this, SIGNAL(downloadProgress(qint64,qint64)));
+	connect(m_downloadReply, SIGNAL(finished()), this, SLOT(downloadDone()));
 }
 
 void ProgramUpdater::downloadDone()
@@ -102,8 +102,8 @@ void ProgramUpdater::downloadDone()
 		log(QStringLiteral("Installer download redirected to \"%1\".").arg(redirection.toString()));
 		const QNetworkRequest request(redirection);
 		m_downloadReply = m_networkAccessManager->get(request);
-		connect(m_downloadReply, &NetworkReply::downloadProgress, this, &ProgramUpdater::downloadProgress);
-		connect(m_downloadReply, &NetworkReply::finished, this, &ProgramUpdater::downloadDone);
+		connect(m_downloadReply, SIGNAL(downloadProgress(qint64,qint64)), this, SIGNAL(downloadProgress(qint64,qint64)));
+		connect(m_downloadReply, SIGNAL(finished()), this, SLOT(downloadDone()));
 		return;
 	}
 

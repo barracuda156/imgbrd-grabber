@@ -6,7 +6,7 @@ find_package(Qt4 REQUIRED QtCore QtGui QtNetwork)
 set(QT_LIBRARIES Qt4::QtCore Qt4::QtGui Qt4::QtNetwork)
 
 file(GLOB_RECURSE SOURCES "src/*.cpp" "vendor/*.cpp")
-include_directories("src/" "../lib/src/" ".." ".")
+include_directories("src/" "../lib/src/" ".." "." "vendor/qcommandlineparser/")
 
 # CLI library (to be included in the CLI executable)
 add_library(${PROJECT_NAME}-lib STATIC ${SOURCES})

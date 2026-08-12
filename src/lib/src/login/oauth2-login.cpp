@@ -94,7 +94,7 @@ void OAuth2Login::loginPasswordJson()
 
 	// Post request and wait for a reply
 	m_tokenReply = m_manager->post(request, data);
-	connect(m_tokenReply, &NetworkReply::finished, this, &OAuth2Login::loginFinished);
+	connect(m_tokenReply, SIGNAL(finished()), this, SLOT(loginFinished()));
 }
 
 void OAuth2Login::postRequest(QList<QStrP> body, QMap<QString, QByteArray> headers)
@@ -138,7 +138,7 @@ void OAuth2Login::postRequest(QList<QStrP> body, QMap<QString, QByteArray> heade
 
 	// Post request and wait for a reply
 	m_tokenReply = m_manager->post(request, data);
-	connect(m_tokenReply, &NetworkReply::finished, this, &OAuth2Login::loginFinished);
+	connect(m_tokenReply, SIGNAL(finished()), this, SLOT(loginFinished()));
 }
 
 // https://www.oauth.com/oauth2-servers/access-tokens/authorization-code-request/
@@ -367,7 +367,7 @@ void OAuth2Login::refresh(bool login)
 
 	// Post request and wait for a reply
 	m_refreshReply = m_manager->post(request, data);
-	connect(m_refreshReply, &NetworkReply::finished, this, &OAuth2Login::refreshFinished);
+	connect(m_refreshReply, SIGNAL(finished()), this, SLOT(refreshFinished()));
 }
 
 void OAuth2Login::refreshFinished()

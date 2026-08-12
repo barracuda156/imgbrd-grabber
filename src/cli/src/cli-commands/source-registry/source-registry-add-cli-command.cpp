@@ -1,6 +1,7 @@
 #include "source-registry-add-cli-command.h"
 #include <QDebug>
 #include <utility>
+#include "functor-slot.h"
 #include "models/profile.h"
 #include "models/source-registry.h"
 
@@ -34,7 +35,7 @@ void SourceRegistryAddCliCommand::run()
 	auto *sourceRegistry = new SourceRegistry(url);
 
 	// Try to load the source registry first to ensure it's valid
-	connect(sourceRegistry, &SourceRegistry::loaded, [=](bool ok) {
+	connectFunctorBool(sourceRegistry, SIGNAL(loaded(bool)), sourceRegistry, [=](bool ok) {
 		if (!ok) {
 			qWarning() << "The source registry could not be added:" << url;
 			sourceRegistry->deleteLater();

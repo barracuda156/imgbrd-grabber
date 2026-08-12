@@ -482,7 +482,7 @@ void Image::loadDetails(bool rateLimit)
 	m_loadDetails->setParent(this);
 	m_loadingDetails = true;
 
-	connect(m_loadDetails, &NetworkReply::finished, this, &Image::parseDetails);
+	connect(m_loadDetails, SIGNAL(finished()), this, SLOT(parseDetails()));
 }
 void Image::abortTags()
 {
@@ -600,7 +600,7 @@ void Image::parseDetails()
 			auto *reply = m_parentSite->get(ugoiraDetailsUrl, Site::QueryType::Details);
 			reply->setParent(this);
 
-			connect(reply, &NetworkReply::finished, this, &Image::parseUgoiraDetails);
+			connect(reply, SIGNAL(finished()), this, SLOT(parseUgoiraDetails()));
 			return;
 		}
 	}
@@ -1245,7 +1245,7 @@ void Image::preload(const Filename &filename)
 	}
 
 	QEventLoop loop;
-	QObject::connect(this, &Image::finishedLoadingTags, &loop, &QEventLoop::quit);
+	QObject::connect(this, SIGNAL(finishedLoadingTags(Image::LoadTagsResult)), &loop, SLOT(quit()));
 	loadDetails();
 	loop.exec();
 }

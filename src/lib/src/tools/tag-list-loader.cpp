@@ -72,7 +72,7 @@ void TagListLoader::loadTagTypes(Api *apiTypes)
 
 	QEventLoop loop;
 	auto *tagTypeApi = new TagTypeApi(m_profile, m_site, apiTypes, this);
-	connect(tagTypeApi, &TagTypeApi::finishedLoading, &loop, &QEventLoop::quit);
+	connect(tagTypeApi, SIGNAL(finishedLoading(TagApiBase*,TagApiBase::LoadResult)), &loop, SLOT(quit()));
 	tagTypeApi->load();
 	loop.exec();
 
@@ -108,7 +108,7 @@ void TagListLoader::loadTags()
 void TagListLoader::loadNextPage()
 {
 	m_currentTagApi = new TagApi(m_profile, m_site, m_api, m_currentPage, qMin(500, m_api->maxLimit()), "count", this);
-	connect(m_currentTagApi, &TagApi::finishedLoading, this, &TagListLoader::tagsLoaded);
+	connect(m_currentTagApi, SIGNAL(finishedLoading(TagApiBase*,TagApiBase::LoadResult)), this, SLOT(tagsLoaded()));
 	m_currentTagApi->load();
 }
 

@@ -59,7 +59,6 @@ class Site : public QObject
 		Site(QString url, SourceEngine *engine, ReadWritePath dir, Profile *profile);
 		~Site() override;
 
-		void loadConfig();
 		const QString &type() const;
 		const QString &name() const;
 		QString baseUrl() const;
@@ -100,6 +99,7 @@ class Site : public QObject
 		QString fixLoginUrl(QString url) const;
 
 	public slots:
+		void loadConfig();
 		void login(bool force = false);
 		void loginFinished(Login::Result result);
 

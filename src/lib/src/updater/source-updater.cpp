@@ -21,7 +21,7 @@ void SourceUpdater::checkForUpdates() const
 	const QNetworkRequest request(url);
 
 	auto *reply = m_networkAccessManager->get(request);
-	connect(reply, &NetworkReply::finished, this, &SourceUpdater::checkForUpdatesDone);
+	connect(reply, SIGNAL(finished()), this, SLOT(checkForUpdatesDone()));
 }
 
 void SourceUpdater::checkForUpdatesDone()

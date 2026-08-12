@@ -30,8 +30,8 @@ void HttpBasicLogin::login()
 
 	const int maxPageAnonymous = m_auth->maxPage();
 	m_page = new Page(m_site->getProfile(), m_site, { m_site }, QStringList(), maxPageAnonymous);
-	connect(m_page, &Page::finishedLoading, this, &HttpBasicLogin::loginFinished);
-	connect(m_page, &Page::failedLoading, this, &HttpBasicLogin::loginFinished);
+	connect(m_page, SIGNAL(finishedLoading(Page*)), this, SLOT(loginFinished()));
+	connect(m_page, SIGNAL(failedLoading(Page*)), this, SLOT(loginFinished()));
 	m_page->load();
 }
 

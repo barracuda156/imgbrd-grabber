@@ -5,6 +5,7 @@
 #include "commands/sql-worker.h"
 #include "filename/filename.h"
 #include "functions.h"
+#include "functor-slot.h"
 #include "logger.h"
 #include "models/image.h"
 #include "models/profile.h"
@@ -167,8 +168,8 @@ bool Commands::execute(const QString &command) const
 		proc.start(program, args);
 
 		// Connect command output to logs
-		QObject::connect(&proc, &QProcess::readyReadStandardOutput, [&proc]() { log(QStringLiteral("[Command stdout] %1").arg(QString(proc.readAllStandardOutput())), Logger::Debug); });
-		QObject::connect(&proc, &QProcess::readyReadStandardError, [&proc]() { log(QStringLiteral("[Command stderr] %1").arg(QString(proc.readAllStandardError())), Logger::Error); });
+		connectFunctor(&proc, SIGNAL(readyReadStandardOutput()), &proc, [&proc]() { log(QStringLiteral("[Command stdout] %1").arg(QString(proc.readAllStandardOutput())), Logger::Debug); });
+		connectFunctor(&proc, SIGNAL(readyReadStandardError()), &proc, [&proc]() { log(QStringLiteral("[Command stderr] %1").arg(QString(proc.readAllStandardError())), Logger::Error); });
 
 		// Wait for  the command to finish
 		if (!proc.waitForFinished(m_timeout)) {

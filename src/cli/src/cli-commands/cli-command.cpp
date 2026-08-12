@@ -2,6 +2,7 @@
 #include <QEventLoop>
 #include <QObject>
 #include <QTimer>
+#include "functor-slot.h"
 
 
 CliCommand::CliCommand(QObject *parent)
@@ -20,11 +21,11 @@ int CliCommand::execute()
 
 	// Run the command in an event loop to get the exit code "synchronously"
 	QEventLoop loop;
-	QObject::connect(this, &CliCommand::finished, [&](int exitCode) {
+	connectFunctorInt(this, SIGNAL(finished(int)), this, [&](int exitCode) {
 		ret = exitCode;
 		loop.quit();
 	});
-	QTimer::singleShot(0, this, &CliCommand::run);
+	QTimer::singleShot(0, this, SLOT(run()));
 	loop.exec();
 
 	return ret;

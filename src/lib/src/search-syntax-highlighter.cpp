@@ -57,8 +57,8 @@ SearchSyntaxHighlighter::SearchSyntaxHighlighter(bool full, QTextDocument *paren
 
 		updateFavorites();
 		updateKeptForLater();
-		connect(m_profile, &Profile::favoritesChanged, this, &SearchSyntaxHighlighter::updateFavorites);
-		connect(m_profile, &Profile::keptForLaterChanged, this, &SearchSyntaxHighlighter::updateKeptForLater);
+		connect(m_profile, SIGNAL(favoritesChanged()), this, SLOT(updateFavorites()));
+		connect(m_profile, SIGNAL(keptForLaterChanged()), this, SLOT(updateKeptForLater()));
 	}
 }
 

@@ -9,8 +9,8 @@ DownloadQueue::DownloadQueue(int maxConcurrency, QObject *parent)
 	m_queue = new ConcurrentMultiQueue(this);
 	m_queue->setGlobalConcurrency(maxConcurrency);
 
-	connect(m_queue, &ConcurrentMultiQueue::dequeued, this, &DownloadQueue::dequeued);
-	connect(m_queue, &ConcurrentMultiQueue::finished, this, &DownloadQueue::finished);
+	connect(m_queue, SIGNAL(dequeued(QVariant)), this, SLOT(dequeued(QVariant)));
+	connect(m_queue, SIGNAL(finished()), this, SIGNAL(finished()));
 }
 
 
@@ -23,7 +23,7 @@ void DownloadQueue::add(Queue queue, ImageDownloader *downloader)
 void DownloadQueue::dequeued(const QVariant &item)
 {
 	ImageDownloader *downloader = item.value<ImageDownloader*>();
-	connect(downloader, &ImageDownloader::saved, m_queue, &ConcurrentMultiQueue::next);
-	connect(downloader, &ImageDownloader::saved, downloader, &ImageDownloader::deleteLater);
+	connect(downloader, SIGNAL(saved(QSharedPointer<Image>,QList<ImageSaveResult>)), m_queue, SLOT(next()));
+	connect(downloader, SIGNAL(saved(QSharedPointer<Image>,QList<ImageSaveResult>)), downloader, SLOT(deleteLater()));
 	downloader->save();
 }

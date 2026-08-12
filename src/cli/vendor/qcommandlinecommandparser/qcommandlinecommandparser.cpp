@@ -48,13 +48,13 @@ QString QCommandLineCommandParser::helpText() const
 {
 	// Useful values
 	const QLatin1Char nl('\n');
-	const QString optionsArg = u' ' + QCommandLineParser::tr("[options]");
+	const QString optionsArg = QLatin1Char(' ') + QCommandLineParser::tr("[options]");
 
 	// Use the default Qt help text as a base
 	QString text = QCommandLineParser::helpText();
 
 	// Add the prefix to the left of the options
-	text.replace(optionsArg, (m_prefix.isEmpty() ? "" : " " + m_prefix.join(' ')) + optionsArg + (m_commands.isEmpty() ? "" : " <command> [args]"));
+	text.replace(optionsArg, (m_prefix.isEmpty() ? "" : " " + m_prefix.join(QLatin1String(" "))) + optionsArg + (m_commands.isEmpty() ? "" : " <command> [args]"));
 
 	// Add the commands at the end
 	if (!m_commands.isEmpty()) {
@@ -126,7 +126,7 @@ QStringList QCommandLineCommandParser::positionalArguments() const
 		}
 	}
 
-	return args.sliced(m_prefix.count());
+	return args.mid(m_prefix.count());
 }
 
 void QCommandLineCommandParser::process(const QStringList &arguments)

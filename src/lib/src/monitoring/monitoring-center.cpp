@@ -20,7 +20,7 @@
 MonitoringCenter::MonitoringCenter(Profile *profile, DownloadQueue *downloadQueue, QObject *parent)
 	: QObject(parent), m_profile(profile), m_downloadQueue(downloadQueue)
 {
-	connect(m_downloadQueue, &DownloadQueue::finished, this, &MonitoringCenter::queueEmpty);
+	connect(m_downloadQueue, SIGNAL(finished()), this, SLOT(queueEmpty()));
 }
 
 void MonitoringCenter::start()

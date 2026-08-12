@@ -43,7 +43,7 @@ void GetTagsCliCommand::run()
 			auto *tagApi = new TagApi(m_profile, site, api, m_page + p, m_perPage, "count", this);
 
 			QEventLoop loop;
-			QObject::connect(tagApi, &TagApi::finishedLoading, &loop, &QEventLoop::quit, Qt::QueuedConnection);
+			QObject::connect(tagApi, SIGNAL(finishedLoading(TagApiBase*,TagApiBase::LoadResult)), &loop, SLOT(quit()), Qt::QueuedConnection);
 			tagApi->load();
 			loop.exec();
 

@@ -14,7 +14,7 @@ QQueue<QString> CustomNetworkAccessManager::NextFiles;
 CustomNetworkAccessManager::CustomNetworkAccessManager(QObject *parent)
 	: QNetworkAccessManager(parent)
 {
-	connect(this, &QNetworkAccessManager::sslErrors, this, &CustomNetworkAccessManager::sslErrorHandler);
+	connect(this, SIGNAL(sslErrors(QNetworkReply*,QList<QSslError>)), this, SLOT(sslErrorHandler(QNetworkReply*,QList<QSslError>)));
 }
 
 QNetworkReply *CustomNetworkAccessManager::makeErrorReply(const QNetworkRequest &request, const QString &code)
