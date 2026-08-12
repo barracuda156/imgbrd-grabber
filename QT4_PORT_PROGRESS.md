@@ -176,3 +176,29 @@ All four failures trace back to exactly **three root causes**, isolated by bisec
 - The extracted Qt 4.8.7 toolchain lives in earlier sessions' scratchpads under `/tmp/claude-1001/-home-sgr-barracuda-imgbrd-grabber/`: `a8339ef8-*/scratchpad/qt4root` (headers, moc, `libQtCore/libQtNetwork.so.4.8.7), `ceafe55a-*/scratchpad/qt4moc` (debs, re-extractable). `/tmp` survives reboots rarely — if gone, re-fetch the debs (`libqt4-dev`, `libqt4-dev-bin`, `libqtcore4`, `libqt4-network` from old-releases.ubuntu.com) per the WP0.1 notes.
 - The `-fsyntax-only` harness (compat force-include + qt4root headers + qjson4 + stubs for known WP3.3 items) proved cheap and caught 5 real errors static moc/connect checks missed — worth running over each WP3.3 batch; flags are in this entry's session transcript and trivially reconstructable.
 - A Catch2-native callback-server test was deliberately NOT added to `src/lib/tests` (fixed port 58923 → flaky under parallel CI); the e2e harness covers it. Revisit in WP3.4 only if the maintainer wants it in-suite.
+
+## 2026-08-12 — WP3.3: residual compile sweep, lib + cli (212/212 TUs clean)
+
+**Status:** done (commit `56c54f47`); statically complete per the maintainer's acceptance re-scope — every lib+cli TU (incl. cli tests and vendored analytics) passes `g++ -std=c++14 -fsyntax-only` against real Qt 4.8.7 headers with CMake-equivalent flags.
+
+**Harness:** committed as `src/e2e/qt4-spike/syntax-sweep.sh` (sibling of `moc4-sweep.sh`). Qt 4.8.7 headers now live persistently at `~/barracuda/qt4root` (copied out of the doomed `/tmp` scratchpad). Parallelism is pinned to 2 — the 12-way variant OOM-killed its supervising session twice on this 1-core/1-GB box while the detached g++ jobs completed anyway. The script self-generates the two stub `.moc` files and a defaults-materialized `catch2/catch_user_config.hpp` (CMake normally `configure_file`s it).
+
+**Starting point was 161/212** (51 failing TUs after WP3.1/3.2). Root causes and fixes, in descending frequency:
+- `QStringList::join(char)` — no `QChar` overload before Qt 5.0; 11 sites → `join("…")`.
+- Container brace-tables — `QMap` gets its `initializer_list` ctor in Qt 5.1. New `q4Map<K, V>({…})` builder in `qt4compat.h` (members can't be shimmed on); 15 tables converted mechanically (script kept the table bodies byte-identical), plus 2 in cli tests. `QSet` literal → `<<` idiom. Our own `QUrlQuery` shim gained a real init-list ctor instead (call site untouched).
+- `QDateTime` secs-epoch family (5.8) → msec equivalents; `setOffsetFromUtc` → Qt4 `setUtcOffset` (same semantics).
+- `QUrl::fileName` (5.2) → `urlFileName()` free function in `qt4compat.h`; `QUrl::query/setQuery` → `encodedQuery`-based rewrites.
+- `QString::{remove,indexOf,contains}(QRegularExpression)` → `removeRegex`/`indexOfRegex`/`containsRegex` in `qregularexpression4.h`, joining WP3.2's `replaceRegex` convention.
+- `QCryptographicHash::addData(QIODevice*)` (5.0) → 64 KiB read loops (2 sites); missing `<QCryptographicHash>`/`<QSslError>`/`<QDateTime>`/`<QStringList>` includes Qt6 pulled transitively.
+- Metatypes: Qt4 auto-declares neither containers nor QObject pointers — `Q_DECLARE_METATYPE` for `QMap<QString, Token>` (via `TokenMap` typedef, token.h) and `ImageDownloader*` (image-downloader.h).
+- Qt4 signals are protected: `emit other->signal()` (2 sites) → `QMetaObject::invokeMethod`; `QNetworkCookieJar::insertCookie/deleteCookie` (5.0) reimplemented on `PersistentCookieJar` with Qt5 semantics over the protected `allCookies`/`setAllCookies`.
+- `QSet<QRegularExpression>` member behind a forward declaration (tag-filter-list.h) — Qt4's `QHash` needs the complete type at dtor instantiation → real include.
+- qjson4 (vendor): added `QJsonValue::operator[]` (Qt 5.10), 3 monitor.cpp sites kept as-is.
+- QJSValue shim: `call`/`callWithInstance` made const (Qt6 signature) by calling through an implicitly-shared copy; unblocks `const QJSValue` call sites.
+- Vendored analytics (both `ganalytics.cpp` and `qt-google-analytics/`): PMF connect → macros, `UserAgentHeader` (5.15) → raw header, `QUrl::FullyEncoded` → compat `query()`, `QSysInfo::currentCpuArchitecture` (5.4) → compile-time arch, cross-object signal emit → `invokeMethod`.
+
+**What the next session needs to know:**
+- WP3.2's known-items list is discharged: the `redirected` tripwire, `RedirectPolicyAttribute`, and `QMessageLogContext` were all already fixed in the worktree this commit picked up; the sweep confirms them clean.
+- `q4Map` deliberately needs explicit `<K, V>` args (braced initializers are a non-deduced context) — don't try to "simplify" that away.
+- Runtime semantics NOT covered by a syntax sweep and worth eyeballing in WP3.4 test runs: `urlFileName` vs Qt5 `QUrl::fileName` on exotic paths, `PersistentCookieJar::insertCookie` normalization differences (Qt5 inserts verbatim; the cnam test path now normalizes via `setCookiesFromUrl`), and `q4Map` table ordering (identical: QMap sorts by key either way).
+- Next: WP3.4 (cli test suite on real Qt4 libs) or WP4.x (gui) per the execution plan.
