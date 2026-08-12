@@ -37,6 +37,7 @@ class SourceImporter : public QObject
 	private:
 		Profile *m_profile;
 		QNetworkAccessManager *m_manager;
+		mutable int m_redirects = 0; // load() is const; reset per load
 };
 
 #endif // SOURCE_IMPORTER_H

@@ -17,7 +17,7 @@ PostFilter::PostFilter(const QString &filters)
 
 	// Use advanced mode if the filter contains a parenthesis or conditional operator
 	static const QRegularExpression rxAdvancedCondition("[()&|]");
-	if (filters.contains(rxAdvancedCondition)) {
+	if (containsRegex(filters, rxAdvancedCondition)) {
 		FilenameParser parser(filters);
 		FilenameNodeCondition *ast = parser.parseCondition();
 		if (!parser.error().isEmpty()) {
@@ -36,7 +36,7 @@ PostFilter::PostFilter(const QString &filters)
 }
 
 PostFilter::PostFilter(const QStringList &filters)
-	: PostFilter(filters.join(' '))
+	: PostFilter(filters.join(" "))
 {}
 
 

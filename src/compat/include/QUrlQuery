@@ -11,11 +11,18 @@
 #include <QString>
 #include <QStringList>
 #include <QUrl>
+#include <initializer_list>
 
 class QUrlQuery
 {
 	public:
 		QUrlQuery() = default;
+		QUrlQuery(std::initializer_list<QPair<QString, QString> > list)
+		{
+			for (const QPair<QString, QString> &item : list) {
+				m_items.append(item);
+			}
+		}
 		explicit QUrlQuery(const QUrl &url)
 			: m_items(url.queryItems())
 		{}

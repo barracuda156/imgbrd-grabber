@@ -123,7 +123,7 @@ GAnalytics::Private::Private(GAnalytics *parent)
 	request.setHeader(QNetworkRequest::ContentTypeHeader, "application/x-www-form-urlencoded");
 	appName = QCoreApplication::instance()->applicationName();
 	appVersion = QCoreApplication::instance()->applicationVersion();
-	request.setHeader(QNetworkRequest::UserAgentHeader, getUserAgent());
+	request.setRawHeader("User-Agent", getUserAgent().toUtf8()); // UserAgentHeader is Qt 5.15
 	connect(this, SIGNAL(postNextMessage()), this, SLOT(postMessage()));
 	timer.start(30000);
 	connect(&timer, SIGNAL(timeout()), this, SLOT(postMessage()));
@@ -645,7 +645,7 @@ int GAnalytics::sendInterval() const
 void GAnalytics::startSending()
 {
 	if (!isSending())
-			emit d->postNextMessage();
+			QMetaObject::invokeMethod(d, "postNextMessage"); // Qt4: cannot emit another object's signal
 }
 
 bool GAnalytics::isSending() const
@@ -857,7 +857,7 @@ void GAnalytics::Private::postMessage()
 	buffer.postQuery.addQueryItem("qt", QString::number(timeDiff));
 	request.setRawHeader("Connection", connection.toUtf8());
 	QByteArray ba;
-	ba = buffer.postQuery.query(QUrl::FullyEncoded).toUtf8();
+	ba = buffer.postQuery.query().toUtf8(); // compat QUrlQuery always serializes fully-encoded
 	request.setHeader(QNetworkRequest::ContentLengthHeader, ba.length());
 
 	// Create a new network access manager if we don't have one yet

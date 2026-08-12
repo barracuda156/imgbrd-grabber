@@ -35,11 +35,11 @@ QtGoogleAnalytics::QtGoogleAnalytics(QObject *parent)
 	: QObject(parent)
 {
 	m_networkAccessManager = new QNetworkAccessManager(this);
-	m_sessionId = QDateTime::currentSecsSinceEpoch();
+	m_sessionId = (QDateTime::currentMSecsSinceEpoch() / 1000);
 
 	QSettings settings(savePath("settings.ini"), QSettings::IniFormat);
 	if (!settings.contains(CLIENT_ID_SETTINGS_KEY)) {
-		m_clientId = QString("%1.%2").arg(QString::number(QRandomGenerator::global()->generate()), QString::number(QDateTime::currentSecsSinceEpoch()));
+		m_clientId = QString("%1.%2").arg(QString::number(QRandomGenerator::global()->generate()), QString::number((QDateTime::currentMSecsSinceEpoch() / 1000)));
 		settings.setValue(CLIENT_ID_SETTINGS_KEY, m_clientId);
 		m_isFirstVisit = true;
 	} else {
@@ -185,15 +185,15 @@ void QtGoogleAnalytics::sendEvent(const QString &name, const QVariantMap &parame
 		}
 	}
 
-	url.setQuery(query);
+	url.setQueryItems(query.queryItems()); // Qt4: no QUrl::setQuery(QUrlQuery)
 
 	QNetworkRequest request(url);
 	request.setHeader(QNetworkRequest::ContentTypeHeader, "application/x-www-form-urlencoded");
-	request.setHeader(QNetworkRequest::UserAgentHeader, m_userAgent.isEmpty() ? m_generatedUserAgent : m_userAgent);
+	request.setRawHeader("User-Agent", (m_userAgent.isEmpty() ? m_generatedUserAgent : m_userAgent).toUtf8()); // UserAgentHeader is Qt 5.15
 	m_uach.setRequestHeaders(request);
 
 	QNetworkReply *reply = m_networkAccessManager->post(request, QByteArray());
-	connect(reply, &QNetworkReply::finished, reply, &QNetworkReply::deleteLater);
+	connect(reply, SIGNAL(finished()), reply, SLOT(deleteLater()));
 
 	m_lastEvent = QDateTime::currentDateTimeUtc();
 	m_isFirstVisit = false;

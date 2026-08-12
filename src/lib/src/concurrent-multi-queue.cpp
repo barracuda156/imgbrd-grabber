@@ -26,7 +26,7 @@ void ConcurrentMultiQueue::append(int queue, QVariant item)
 
 	m_queues[queue].append(item);
 
-	if (m_activeWorkers.loadRelaxed() < m_globalConcurrency) {
+	if (int(m_activeWorkers) < m_globalConcurrency) { // Qt4 QAtomicInt: relaxed load via operator int()
 		m_activeWorkers.fetchAndAddRelaxed(1);
 		next();
 	}

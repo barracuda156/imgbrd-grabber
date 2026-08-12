@@ -54,7 +54,9 @@ bool DownloadQueryImage::read(const QJsonObject &json, Profile *profile)
 
 	site = sites[siteName];
 	static const QRegularExpression nlExpr("(?<=^|[^\\\\])\\\\n");
-	filename = json["filename"].toString().replace(nlExpr, "\n").replace("\\\\n", "\\n");
+	filename = json["filename"].toString();
+	replaceRegex(filename, nlExpr, "\n");
+	filename.replace("\\\\n", "\\n");
 	path = json["path"].toString();
 
 	return true;

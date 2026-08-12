@@ -78,7 +78,7 @@ QString TagStylist::stylished(const Tag &tag, const QMap<QString, QString> &styl
 		}
 	}
 
-	QString escaped = txt.toHtmlEscaped();
+	QString escaped = toHtmlEscaped(txt);
 	QString ret = QString(R"(<a href="%1" style="%2">%3</a>)").arg(QUrl::toPercentEncoding(txt), styles.value(key), noUnderscores ? escaped.replace('_', ' ') : escaped);
 	if (count && tag.count() > 0) {
 		ret += QString(" <span style=\"color:#aaa\">(%L1)</span>").arg(tag.count());

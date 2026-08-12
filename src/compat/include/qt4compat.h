@@ -8,7 +8,24 @@
 
 #ifdef __cplusplus
 
+#include <QMap>
 #include <QString>
+#include <QTextStream>
+#include <QUrl>
+#include <cstddef>
+#include <initializer_list>
+#include <utility>
+
+// Q_OS_MACOS (Qt 5.9 spelling of Q_OS_MAC/Q_OS_OSX). The codebase uses the
+// modern name in #if blocks; without the alias those branches silently
+// compile away on Mac.
+#if defined(Q_OS_MAC) && !defined(Q_OS_MACOS)
+	#define Q_OS_MACOS
+#endif
+
+// qsizetype (Qt 5.10). Qt4 container/indexOf APIs are int-based, so ptrdiff_t
+// is wider than anything that gets stored in one here.
+typedef std::ptrdiff_t qsizetype;
 
 // QStringLiteral (Qt 5.0). fromUtf8 keeps source-encoding semantics identical
 // to Qt6 (the codebase has UTF-8 literals); the "" str "" trick keeps it
@@ -29,6 +46,97 @@ void qAsConst(const T &&) = delete;
 namespace Qt {
 	static const QString::SplitBehavior SkipEmptyParts = QString::SkipEmptyParts;
 	static const QString::SplitBehavior KeepEmptyParts = QString::KeepEmptyParts;
+}
+
+// Qt::endl / Qt::flush (Qt 5.14 names for the global QTextStream
+// manipulators, which Qt 5.15 deprecated under their unqualified names).
+namespace Qt {
+	inline QTextStream &endl(QTextStream &stream) { return ::endl(stream); }
+	inline QTextStream &flush(QTextStream &stream) { return ::flush(stream); }
+}
+
+// QString::toHtmlEscaped (Qt 5.0). A member can't be shimmed onto QString, so
+// call sites use this free function instead. Same implementation as Qt5's
+// (escapes exactly < > & ").
+inline QString toHtmlEscaped(const QString &plain)
+{
+	QString rich;
+	rich.reserve(int(plain.length() * 1.1));
+	for (int i = 0; i < plain.length(); ++i) {
+		if (plain.at(i) == QLatin1Char('<')) {
+			rich += QLatin1String("&lt;");
+		} else if (plain.at(i) == QLatin1Char('>')) {
+			rich += QLatin1String("&gt;");
+		} else if (plain.at(i) == QLatin1Char('&')) {
+			rich += QLatin1String("&amp;");
+		} else if (plain.at(i) == QLatin1Char('"')) {
+			rich += QLatin1String("&quot;");
+		} else {
+			rich += plain.at(i);
+		}
+	}
+	rich.squeeze();
+	return rich;
+}
+
+// QUrl::fileName() (Qt 5.2). A member can't be shimmed onto QUrl, so call
+// sites use this free function instead. Same as Qt5's: everything after the
+// last '/' of the path, which may be empty.
+inline QString urlFileName(const QUrl &url)
+{
+	const QString path = url.path();
+	return path.mid(path.lastIndexOf(QLatin1Char('/')) + 1);
+}
+
+// QMap initializer_list construction (Qt 5.1). A constructor can't be shimmed
+// onto Qt4's QMap, so brace-table call sites build through this instead:
+//   static const QMap<K, V> m = q4Map<K, V>({{ key, value }, ...});
+template <typename K, typename V>
+QMap<K, V> q4Map(std::initializer_list<std::pair<K, V>> list)
+{
+	QMap<K, V> map;
+	for (const auto &p : list) {
+		map.insert(p.first, p.second);
+	}
+	return map;
+}
+
+// qlogging.h (Qt 5.0): QMessageLogContext and qInstallMessageHandler, bridged
+// onto Qt4's qInstallMsgHandler. Only one handler is live at a time (same as
+// Qt); context fields are always null/0 - Qt4 captures no source location or
+// category, and the only reader (Logger::messageOutput) handles that.
+struct QMessageLogContext
+{
+	const char *file = nullptr;
+	int line = 0;
+	const char *function = nullptr;
+	const char *category = nullptr;
+};
+
+typedef void (*QtMessageHandler)(QtMsgType, const QMessageLogContext &, const QString &);
+
+namespace qt4compat {
+	inline QtMessageHandler &currentMessageHandler()
+	{
+		static QtMessageHandler handler = nullptr;
+		return handler;
+	}
+	inline void messageHandlerBridge(QtMsgType type, const char *message)
+	{
+		static const QMessageLogContext context;
+		const QtMessageHandler handler = currentMessageHandler();
+		if (handler != nullptr) {
+			handler(type, context, QString::fromLocal8Bit(message));
+		}
+	}
+}
+
+inline QtMessageHandler qInstallMessageHandler(QtMessageHandler handler)
+{
+	const QtMessageHandler previous = qt4compat::currentMessageHandler();
+	qt4compat::currentMessageHandler() = handler;
+	qInstallMsgHandler(handler != nullptr ? qt4compat::messageHandlerBridge : nullptr);
+	return previous;
 }
 
 // Q_ENUM (Qt 5.5): moc4 has no enum reflection; the macro only ever adds

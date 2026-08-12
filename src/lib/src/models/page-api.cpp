@@ -79,7 +79,7 @@ void PageApi::updateUrls()
 		} else if (!m_query.gallery.isNull()) {
 			ret = m_api->galleryUrl(m_query.gallery, m_page, m_imagesPerPage, m_site);
 		} else {
-			ret = m_api->pageUrl(m_query.tags.join(' '), m_page, m_imagesPerPage, m_lastPageInformation, m_site);
+			ret = m_api->pageUrl(m_query.tags.join(" "), m_page, m_imagesPerPage, m_lastPageInformation, m_site);
 		}
 
 		if (!ret.error.isEmpty()) {

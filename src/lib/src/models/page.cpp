@@ -31,7 +31,7 @@ Page::Page(Profile *profile, Site *site, const QList<Site*> &sites, SearchQuery 
 
 	if (!m_query.tags.isEmpty()) {
 		// Replace shortcuts to increase compatibility
-		QString text = " " + m_query.tags.join(' ') + " ";
+		QString text = " " + m_query.tags.join(" ") + " ";
 		text.replace(" rating:s ", " rating:safe ", Qt::CaseInsensitive)
 			.replace(" rating:g ", " rating:general ", Qt::CaseInsensitive)
 			.replace(" rating:q ", " rating:questionable ", Qt::CaseInsensitive)

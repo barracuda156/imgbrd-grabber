@@ -68,13 +68,16 @@ class QJSValue : public QScriptValue
 		QJSValue prototype() const
 		{ return normalized(QScriptValue::prototype()); }
 
-		QJSValue call(const QJSValueList &args = QJSValueList())
+		// const like Qt6's (QScriptValue::call is non-const, but QScriptValue
+		// is implicitly shared, so calling through a copy is equivalent)
+		QJSValue call(const QJSValueList &args = QJSValueList()) const
 		{
 			QScriptValueList scriptArgs;
 			for (const QJSValue &arg : args) {
 				scriptArgs.append(arg);
 			}
-			QScriptValue result = QScriptValue::call(QScriptValue(), scriptArgs);
+			QScriptValue self(*this);
+			QScriptValue result = self.call(QScriptValue(), scriptArgs);
 			QScriptEngine *eng = engine();
 			if (eng != nullptr && eng->hasUncaughtException()) {
 				result = eng->uncaughtException();
@@ -83,13 +86,14 @@ class QJSValue : public QScriptValue
 			return normalized(result);
 		}
 
-		QJSValue callWithInstance(const QJSValue &instance, const QJSValueList &args = QJSValueList())
+		QJSValue callWithInstance(const QJSValue &instance, const QJSValueList &args = QJSValueList()) const
 		{
 			QScriptValueList scriptArgs;
 			for (const QJSValue &arg : args) {
 				scriptArgs.append(arg);
 			}
-			QScriptValue result = QScriptValue::call(instance, scriptArgs);
+			QScriptValue self(*this);
+			QScriptValue result = self.call(instance, scriptArgs);
 			QScriptEngine *eng = engine();
 			if (eng != nullptr && eng->hasUncaughtException()) {
 				result = eng->uncaughtException();

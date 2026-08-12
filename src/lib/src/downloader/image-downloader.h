@@ -76,4 +76,8 @@ class ImageDownloader : public QObject
 		bool m_tryingSample = false;
 };
 
+// Qt4 has no automatic QObject-pointer metatype registration (Qt 5.0), so the
+// queued-connection use in DownloadQueue needs an explicit declaration.
+Q_DECLARE_METATYPE(ImageDownloader *)
+
 #endif // IMAGE_DOWNLOADER_H

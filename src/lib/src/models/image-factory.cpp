@@ -96,13 +96,12 @@ void ImageFactory::parseDate(const QString &val, QVariantMap &data)
 
 void ImageFactory::parseRating(const QString &val, QVariantMap &data)
 {
-	static const QMap<QString, QString> assoc
-	{
+	static const QMap<QString, QString> assoc = q4Map<QString, QString>({
 		{ "g", "general" },
 		{ "s", "safe" },
 		{ "q", "questionable" },
 		{ "e", "explicit" }
-	};
+	});
 
 	data["rating"] = assoc.contains(val)
 		? assoc[val]
@@ -141,7 +140,7 @@ void ImageFactory::parseTags(const QString &val, QVariantMap &data)
 
 	static const QRegularExpression rxSpaces("[\r\n\t]+");
 	QString raw = val;
-	raw.replace(rxSpaces, " ");
+	replaceRegex(raw, rxSpaces, " ");
 
 	// Automatically find tag separator and split the list
 	const int commas = raw.count(", ");

@@ -36,7 +36,8 @@ void MonitoringCenter::checkMonitor(Monitor &monitor, const Favorite &favorite)
 {
 	bool newImages = checkMonitor(monitor, favorite.getName().split(' ', Qt::SkipEmptyParts), favorite.getPostFiltering());
 	if (newImages) {
-		emit m_profile->favoritesChanged();
+		// Qt4: signals are protected, cannot emit another object's directly
+		QMetaObject::invokeMethod(m_profile, "favoritesChanged");
 	}
 }
 

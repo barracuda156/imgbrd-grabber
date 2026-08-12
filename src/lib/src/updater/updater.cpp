@@ -16,7 +16,7 @@ int Updater::compareVersions(QString a, QString b)
 {
 	int aSub = 0;
 	char aSubType = ' ';
-	const int aPos = a.indexOf(QRegularExpression("[a-z]"));
+	const int aPos = indexOfRegex(a, QRegularExpression("[a-z]"));
 	if (aPos != -1) {
 		aSubType = a[aPos].toLatin1();
 		aSub = a.mid(aPos + 1).toInt();
@@ -25,7 +25,7 @@ int Updater::compareVersions(QString a, QString b)
 
 	int bSub = 0;
 	char bSubType = ' ';
-	const int bPos = b.indexOf(QRegularExpression("[a-z]"));
+	const int bPos = indexOfRegex(b, QRegularExpression("[a-z]"));
 	if (bPos != -1) {
 		bSubType = b[bPos].toLatin1();
 		bSub = b.mid(bPos + 1).toInt();

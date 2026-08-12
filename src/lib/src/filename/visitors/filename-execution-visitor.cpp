@@ -125,7 +125,7 @@ void FilenameExecutionVisitor::visitVariable(const QString &fullName, const QMap
 
 	// Variable not found
 	if (!found || !context.contains(name)) {
-		static const QSet<QString> keptTokens { "path", "num" };
+		static const QSet<QString> keptTokens = QSet<QString>() << "path" << "num";
 		if (m_keepInvalidTokens || keptTokens.contains(name)) {
 			QString strOpts;
 			for (auto it = options.constBegin(); it != options.constEnd(); ++it) {
@@ -170,7 +170,7 @@ void FilenameExecutionVisitor::visitVariable(const QString &fullName, const QMap
 		res = res.left(options["maxlength"].toInt());
 	}
 	if (options.contains("htmlescape")) {
-		res = res.toHtmlEscaped();
+		res = toHtmlEscaped(res);
 	}
 
 	// Forbidden characters and spaces replacement settings
@@ -292,13 +292,12 @@ QString FilenameExecutionVisitor::variableToString(const QString &name, QStringL
 	}
 
 	if (options.contains("case")) {
-		static const QMap<QString, TagNameFormat::CaseFormat> caseAssoc
-		{
+		static const QMap<QString, TagNameFormat::CaseFormat> caseAssoc = q4Map<QString, TagNameFormat::CaseFormat>({
 			{ "lower", TagNameFormat::Lower },
 			{ "upper_first", TagNameFormat::UpperFirst },
 			{ "upper", TagNameFormat::Upper },
 			{ "caps", TagNameFormat::Caps },
-		};
+		});
 		const QString tagCase = options.value("case");
 		if (caseAssoc.contains(tagCase)) {
 			TagNameFormat tagFormat(caseAssoc.value(tagCase), "_");

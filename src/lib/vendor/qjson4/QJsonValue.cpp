@@ -307,6 +307,20 @@ QJsonObject QJsonValue::toObject() const {
 }
 
 //------------------------------------------------------------------------------
+// Name: operator[] (Qt 5.10)
+//------------------------------------------------------------------------------
+const QJsonValue QJsonValue::operator[](const QString &key) const {
+	return toObject().value(key);
+}
+
+//------------------------------------------------------------------------------
+// Name: operator[] (Qt 5.10)
+//------------------------------------------------------------------------------
+const QJsonValue QJsonValue::operator[](int i) const {
+	return toArray().at(i);
+}
+
+//------------------------------------------------------------------------------
 // Name: toString
 //------------------------------------------------------------------------------
 QString QJsonValue::toString(const QString &defaultValue) const {

@@ -36,7 +36,8 @@ void logSystemInformation(Profile *profile)
 	if (!QSslSocket::supportsSsl()) {
 		log(QStringLiteral("Missing SSL libraries"), Logger::Error);
 	} else {
-		log(QStringLiteral("SSL libraries: %1").arg(QSslSocket::sslLibraryVersionString()), Logger::Info);
+		// QSslSocket::sslLibraryVersionString is Qt 5.4; Qt4 can't report the runtime version
+		log(QStringLiteral("SSL libraries: OK"), Logger::Info);
 	}
 }
 
@@ -53,13 +54,12 @@ QString logToHtml(const QString &msg)
 	htmlMsg.replace(">", "&gt;");
 
 	// Level color
-	static const QMap<QString, QString> colors
-	{
+	static const QMap<QString, QString> colors = q4Map<QString, QString>({
 		{ "Debug", "#999" },
 		{ "Info", "" },
 		{ "Warning", "orange" },
 		{ "Error", "red" },
-	};
+	});
 	QString levelColor = colors[level];
 	if (!levelColor.isEmpty()) {
 		htmlMsg.insert(msg.size(), "</span>");
@@ -76,14 +76,15 @@ QString logToHtml(const QString &msg)
 	static const QRegularExpression rxLinks("`(http[^`]+)`");
 	QString htmlMsgLinks;
 	int lastEnd = 0;
-	const QStringView view(htmlMsg);
-	for (const auto &match : rxLinks.globalMatch(htmlMsg)) {
-		htmlMsgLinks += view.mid(lastEnd, match.capturedStart() - lastEnd);
-		const auto url = match.capturedView(1);
-		htmlMsgLinks += QLatin1String("<a href=\"") + url + QLatin1String("\">") + url.toString().toHtmlEscaped() + QLatin1String("</a>");
+	QRegularExpressionMatchIterator linkIt = rxLinks.globalMatch(htmlMsg);
+	while (linkIt.hasNext()) {
+		const QRegularExpressionMatch match = linkIt.next();
+		htmlMsgLinks += htmlMsg.mid(lastEnd, match.capturedStart() - lastEnd);
+		const QString url = match.captured(1);
+		htmlMsgLinks += QLatin1String("<a href=\"") + url + QLatin1String("\">") + toHtmlEscaped(url) + QLatin1String("</a>");
 		lastEnd = match.capturedEnd();
 	}
-	htmlMsgLinks += view.mid(lastEnd);
+	htmlMsgLinks += htmlMsg.mid(lastEnd);
 	htmlMsg = htmlMsgLinks;
 
 	// File paths color
@@ -92,7 +93,7 @@ QString logToHtml(const QString &msg)
 	#else
 		static const QRegularExpression rxPaths("`(/[^`]+)`");
 	#endif
-	htmlMsg.replace(rxPaths, R"(<a href="file:///\1">\1</a>)");
+	replaceRegex(htmlMsg, rxPaths, R"(<a href="file:///\1">\1</a>)");
 
 	return htmlMsg;
 }

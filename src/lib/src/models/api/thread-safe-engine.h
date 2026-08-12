@@ -15,7 +15,7 @@ class ThreadSafeEngine
 		QJSEngine *engine;
 
 	private:
-		QMutexLocker<QMutex> m_mutexLocker;
+		QMutexLocker m_mutexLocker; // Qt4: not a template (Qt 6.4)
 };
 
 #endif // THREAD_SAFE_ENGINE_H

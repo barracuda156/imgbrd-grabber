@@ -243,7 +243,7 @@ QStringList Filename::path(QMap<QString, Token> tokens, Profile *profile, QStrin
 			// Trim directory names
 			static const QRegularExpression rxTrimDirs(" */ *");
 			fns[i] = fns[i].trimmed();
-			fns[i].replace(rxTrimDirs, "/");
+			replaceRegex(fns[i], rxTrimDirs, "/");
 
 			// Max filename size option
 			const int limit = !flags.testFlag(PathFlag::CapLength) ? 0 : settings->value("Save/limit").toInt();
@@ -262,7 +262,7 @@ QStringList Filename::path(QMap<QString, Token> tokens, Profile *profile, QStrin
 			// We remove empty directory names
 			const QChar sep = QDir::separator();
 			static const QRegularExpression rxMultiDirs("(.)" + QRegularExpression::escape(sep) + "{2,}");
-			fns[i].replace(rxMultiDirs, QString("\\1") + sep);
+			replaceRegex(fns[i], rxMultiDirs, QString("\\1") + sep);
 		}
 	}
 

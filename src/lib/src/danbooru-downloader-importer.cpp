@@ -31,8 +31,7 @@ void DanbooruDownloaderImporter::import(QSettings *dest) const
 
 	const QString source = prefs.readAll();
 	static const QRegularExpression rx("user_pref\\(\"danbooru.downloader.([^\"]+)\", ([^\\)]+)\\);");
-	static const QMap<QString, QString> assoc
-	{
+	static const QMap<QString, QString> assoc = q4Map<QString, QString>({
 		{ "blacklist", "blacklistedtags" },
 		{ "generalTagsSeparator", "separator" },
 		{ "multipleArtistsAll", "artist_useall" },
@@ -49,7 +48,7 @@ void DanbooruDownloaderImporter::import(QSettings *dest) const
 		{ "noCopyright", "copyright_empty" },
 		{ "targetFolder", "path" },
 		{ "targetName", "filename" },
-	};
+	});
 
 	QMap<QString, QString> firefox;
 

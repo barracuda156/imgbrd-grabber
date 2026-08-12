@@ -86,7 +86,7 @@ void ProgramUpdater::downloadUpdate()
 	}
 
 	QUrl url(lastAsset["browser_download_url"].toString());
-	m_updateFilename = url.fileName();
+	m_updateFilename = urlFileName(url);
 	const QNetworkRequest request(url);
 	log(QStringLiteral("Downloading installer from \"%1\".").arg(url.toString()));
 

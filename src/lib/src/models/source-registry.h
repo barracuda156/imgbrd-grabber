@@ -53,6 +53,7 @@ class SourceRegistry : public QObject
 		QString m_jsonUrl;
 		NetworkManager *m_manager;
 		bool m_isValid;
+		int m_redirects = 0;
 
 		QString m_name;
 		QString m_home;

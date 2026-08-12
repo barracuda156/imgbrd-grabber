@@ -176,4 +176,62 @@ class QRegularExpressionMatchIterator
 
 Q_DECLARE_METATYPE(QRegularExpression)
 
+// QString::replace(const QRegularExpression &, const QString &) integration
+// (Qt 5.0) can't be shimmed onto QString, so call sites use this free
+// function. Same semantics as Qt's: \1..\99 in `after` expand to the
+// corresponding captures (up to two digits, greedy while a capture with that
+// number exists), everything else is literal. Returns `subject` (modified in
+// place) like the member does.
+inline QString &replaceRegex(QString &subject, const QRegularExpression &re, const QString &after)
+{
+	QRegularExpressionMatchIterator it = re.globalMatch(subject);
+	if (!it.hasNext()) {
+		return subject;
+	}
+
+	QString result;
+	int lastEnd = 0;
+	while (it.hasNext()) {
+		const QRegularExpressionMatch match = it.next();
+		result += subject.mid(lastEnd, match.capturedStart() - lastEnd);
+		for (int i = 0; i < after.length(); ++i) {
+			if (after.at(i) == QLatin1Char('\\') && i + 1 < after.length() && after.at(i + 1).isDigit()) {
+				int num = after.at(++i).digitValue();
+				if (i + 1 < after.length() && after.at(i + 1).isDigit()
+					&& num * 10 + after.at(i + 1).digitValue() <= match.lastCapturedIndex()) {
+					num = num * 10 + after.at(++i).digitValue();
+				}
+				result += match.captured(num);
+			} else {
+				result += after.at(i);
+			}
+		}
+		lastEnd = match.capturedEnd();
+	}
+	result += subject.mid(lastEnd);
+
+	subject = result;
+	return subject;
+}
+
+// QString::remove(const QRegularExpression &) (Qt 5.0), same rationale as
+// replaceRegex.
+inline QString &removeRegex(QString &subject, const QRegularExpression &re)
+{
+	return replaceRegex(subject, re, QString());
+}
+
+// QString::indexOf(const QRegularExpression &) (Qt 5.0).
+inline int indexOfRegex(const QString &subject, const QRegularExpression &re, int from = 0)
+{
+	const QRegularExpressionMatch match = re.match(subject, from);
+	return match.hasMatch() ? int(match.capturedStart()) : -1;
+}
+
+// QString::contains(const QRegularExpression &) (Qt 5.0).
+inline bool containsRegex(const QString &subject, const QRegularExpression &re)
+{
+	return re.match(subject).hasMatch();
+}
+
 #endif // QT4COMPAT_QREGULAREXPRESSION4_H

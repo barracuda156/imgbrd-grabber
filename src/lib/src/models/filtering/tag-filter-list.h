@@ -2,10 +2,10 @@
 #define TAG_FILTER_LIST_H
 
 #include <QList>
+#include <QRegularExpression> // Qt4's QHash needs the full type where QSet<QRegularExpression> is destroyed
 #include <QSet>
 
 
-class QRegularExpression;
 class QString;
 class Tag;
 

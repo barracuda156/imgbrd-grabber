@@ -1,5 +1,6 @@
 #include "persistent-cookie-jar.h"
 #include <utility>
+#include <QDateTime>
 #include <QFile>
 #include <QMutexLocker>
 #include <QNetworkCookie>
@@ -32,6 +33,31 @@ bool PersistentCookieJar::insertCookies(const QList<QNetworkCookie> &cookies)
 		all = all && insertCookie(cookie);
 	}
 	return all;
+}
+
+bool PersistentCookieJar::insertCookie(const QNetworkCookie &cookie)
+{
+	const bool isDeletion = !cookie.isSessionCookie() && cookie.expirationDate() <= QDateTime::currentDateTimeUtc();
+	deleteCookie(cookie);
+	if (isDeletion) {
+		return false;
+	}
+	setAllCookies(allCookies() << cookie);
+	return true;
+}
+
+bool PersistentCookieJar::deleteCookie(const QNetworkCookie &cookie)
+{
+	QList<QNetworkCookie> cookies = allCookies();
+	for (int i = 0; i < cookies.count(); ++i) {
+		const QNetworkCookie &c = cookies.at(i);
+		if (c.name() == cookie.name() && c.domain() == cookie.domain() && c.path() == cookie.path()) {
+			cookies.removeAt(i);
+			setAllCookies(cookies);
+			return true;
+		}
+	}
+	return false;
 }
 
 

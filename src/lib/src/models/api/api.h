@@ -6,6 +6,7 @@
 #include <QMap>
 #include <QSharedPointer>
 #include <QUrl>
+#include <QVariant>
 #include "models/page-information.h"
 #include "tags/tag.h"
 #include "tags/tag-type-with-id.h"

@@ -1,0 +1,9 @@
+#ifndef QT4COMPAT_QTMATH_H
+#define QT4COMPAT_QTMATH_H
+
+// QtMath (Qt 5.0) is qmath.h renamed; Qt4's qmath.h already provides
+// everything the codebase uses from it (qCeil, qFloor).
+
+#include <qmath.h>
+
+#endif // QT4COMPAT_QTMATH_H

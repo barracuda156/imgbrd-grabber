@@ -121,7 +121,7 @@ void Site::loadConfig()
 		if (auths.contains(defType)) {
 			m_auth = auths[defType];
 		} else if (!auths.isEmpty()) {
-			m_auth = auths.first();
+			m_auth = auths.constBegin().value();
 		}
 		if (m_login != nullptr) {
 			m_login->deleteLater();
@@ -300,7 +300,8 @@ QNetworkRequest Site::makeRequest(QUrl url, const QUrl &pageUrl, const QString &
 	}
 
 	request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, CACHE_POLICY);
-	request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+	// Manual redirect handling is Qt4's only (and default) behavior; consumers
+	// (page-api, tag-api, image-downloader) read RedirectionTargetAttribute.
 	return request;
 }
 

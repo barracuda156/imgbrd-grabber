@@ -3,6 +3,8 @@
 #include <QFile>
 #include <QNetworkCookie>
 #include <QNetworkCookieJar>
+#include <QCryptographicHash>
+#include <QSslError>
 #include <QNetworkReply>
 #include "functions.h"
 #include "logger.h"
@@ -29,7 +31,7 @@ QNetworkReply *CustomNetworkAccessManager::makeErrorReply(const QNetworkRequest 
 		reply->setHttpStatusCode(404, "Not Found");
 		reply->setNetworkError(QNetworkReply::ContentNotFoundError, QStringLiteral("Not Found"));
 	} else if (code == QLatin1String("cookie")) {
-		cookieJar()->insertCookie(QNetworkCookie("test_cookie", "test_value"));
+		cookieJar()->setCookiesFromUrl(QList<QNetworkCookie>() << QNetworkCookie("test_cookie", "test_value"), request.url());
 		reply->setHttpStatusCode(200, "OK");
 	} else if (code == QLatin1String("redirect")) {
 		reply->setAttribute(QNetworkRequest::RedirectionTargetAttribute, QUrl("https://www.test-redirect.com"));
@@ -47,7 +49,7 @@ QNetworkReply *CustomNetworkAccessManager::makeErrorReply(const QNetworkRequest 
 QNetworkReply *CustomNetworkAccessManager::makeTestReply(const QNetworkRequest &request)
 {
 	QString md5 = QString(QCryptographicHash::hash(request.url().toString().toLatin1(), QCryptographicHash::Md5).toHex());
-	const QString filename = request.url().fileName();
+	const QString filename = urlFileName(request.url());
 	const QString ext = filename.contains('.') ? filename.mid(filename.lastIndexOf('.') + 1) : QStringLiteral("html");
 	const QString host = request.url().host();
 	QString path = "tests/resources/pages/" + host + "/" + md5 + "." + ext;

@@ -35,8 +35,7 @@ Tag::Tag(int id, const QString &text, TagType type, int count, QStringList relat
 
 		const int sepPos = m_text.indexOf(':');
 		if (sepPos != -1) {
-			static const QMap<int, QString> prep
-			{
+			static const QMap<int, QString> prep = q4Map<int, QString>({
 				{ 0, QStringLiteral("artist") },
 				{ 1, QStringLiteral("copyright") },
 				{ 2, QStringLiteral("character") },
@@ -45,7 +44,7 @@ Tag::Tag(int id, const QString &text, TagType type, int count, QStringList relat
 				{ 5, QStringLiteral("meta") },
 				{ 6, QStringLiteral("unknown") },
 				{ 7, QStringLiteral("oc") }
-			};
+			});
 
 			const QString pre = Tag::GetType(m_text.left(sepPos));
 			const int prepIndex = prep.key(pre, -1);

@@ -11,6 +11,7 @@
 #include "filename/filename.h"
 #include "functions.h"
 #include "logger.h"
+#include <QCryptographicHash>
 #include "models/api/api.h"
 #include "models/image.h"
 #include "models/profile.h"
@@ -25,7 +26,9 @@ static void addMd5(Profile *profile, const QString &path)
 
 	QFile f(path);
 	f.open(QFile::ReadOnly);
-	hash.addData(&f);
+	while (!f.atEnd()) {
+		hash.addData(f.read(1 << 16)); // addData(QIODevice*) is Qt 5.0
+	}
 	f.close();
 
 	profile->addMd5(hash.result().toHex(), path);

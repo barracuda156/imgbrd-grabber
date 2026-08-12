@@ -1,4 +1,5 @@
 #include "image-magick.h"
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>

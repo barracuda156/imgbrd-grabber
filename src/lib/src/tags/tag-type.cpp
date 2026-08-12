@@ -38,8 +38,7 @@ int TagType::number(Site *site) const
 	if (site != nullptr) {
 		return site->tagDatabase()->getTagTypeNumber(*this);
 	}
-	static const QMap<QString, int> shortTypes
-	{
+	static const QMap<QString, int> shortTypes = q4Map<QString, int>({
 		{ "general", 0 },
 		{ "artist", 1 },
 		// { "general", 2 },
@@ -47,7 +46,7 @@ int TagType::number(Site *site) const
 		{ "character", 4 },
 		{ "model", 5 },
 		{ "photo_set", 6 },
-	};
+	});
 	return shortTypes.contains(m_name) ? shortTypes[m_name] : -1;
 }
 

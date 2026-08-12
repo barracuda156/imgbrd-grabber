@@ -93,6 +93,10 @@ public:
 	QString toString(const QString &defaultValue = QString()) const;
 	QVariant toVariant() const;
 
+	// QJsonValue::operator[] (Qt 5.10)
+	const QJsonValue operator[](const QString &key) const;
+	const QJsonValue operator[](int i) const;
+
 public:
 	Type type() const;
 

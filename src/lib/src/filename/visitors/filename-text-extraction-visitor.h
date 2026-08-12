@@ -3,6 +3,7 @@
 
 #include <QList>
 #include <QString>
+#include <QStringList>
 #include "filename/ast/filename-visitor-base.h"
 
 

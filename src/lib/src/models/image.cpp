@@ -114,12 +114,11 @@ Image::Image(Site *site, QMap<QString, QString> details, QVariantMap identity, Q
 	m_position = details.contains("position") ? details["position"].toInt() : 0;
 
 	// Sizes
-	static const QMap<Image::Size, QString> prefixes
-	{
+	static const QMap<Image::Size, QString> prefixes = q4Map<Image::Size, QString>({
 		{ Image::Size::Full, "" },
 		{ Image::Size::Sample, "sample_" },
 		{ Image::Size::Thumbnail, "preview_" },
-	};
+	});
 	for (auto it = prefixes.constBegin(); it != prefixes.constEnd(); ++it) {
 		const QString &prefix = it.value();
 
@@ -151,14 +150,14 @@ Image::Image(Site *site, QMap<QString, QString> details, QVariantMap identity, Q
 		const auto medias = m_data["medias"].value<QList<QSharedPointer<ImageSize>>>();
 		m_data.remove("medias");
 
-		QSharedPointer<ImageSize> preview = m_sizes.value(Image::Thumbnail, nullptr);
-		QSharedPointer<ImageSize> sample = m_sizes.value(Image::Sample, nullptr);
-		QSharedPointer<ImageSize> full = m_sizes.value(Image::Full, nullptr);
-		QMap<Image::Size, QSize> sizes = {
+		QSharedPointer<ImageSize> preview = m_sizes.value(Image::Thumbnail, {});
+		QSharedPointer<ImageSize> sample = m_sizes.value(Image::Sample, {});
+		QSharedPointer<ImageSize> full = m_sizes.value(Image::Full, {});
+		QMap<Image::Size, QSize> sizes = q4Map<Image::Size, QSize>({
 			{ Image::Thumbnail, preview ? preview->size : QSize() },
 			{ Image::Sample, sample ? sample->size : QSize() },
 			{ Image::Full, full ? full->size : QSize() },
-		};
+		});
 
 		for (const auto &media : medias) {
 			const Image::Size type = media->type;
@@ -294,12 +293,11 @@ void Image::init()
 }
 
 
-static const QMap<Image::Size, QString> sizeToStringMap
-{
+static const QMap<Image::Size, QString> sizeToStringMap = q4Map<Image::Size, QString>({
 	{ Image::Size::Full, "full" },
 	{ Image::Size::Sample, "sample" },
 	{ Image::Size::Thumbnail, "thumbnail" },
-};
+});
 
 void Image::write(QJsonObject &json) const
 {
@@ -899,12 +897,12 @@ QString Image::postSaving(const QString &originalPath, Size size, bool addMd5, b
 		}
 
 		if (!metadata.isEmpty()) {
-			static const QMap<QString, Exiftool::SidecarFile> sidecarFileMapping {
+			static const QMap<QString, Exiftool::SidecarFile> sidecarFileMapping = q4Map<QString, Exiftool::SidecarFile>({
 				{"no", Exiftool::SidecarFile::No},
 				{"on_error", Exiftool::SidecarFile::OnError},
 				{"both", Exiftool::SidecarFile::Both},
 				{"only", Exiftool::SidecarFile::Only},
-			};
+			});
 			Exiftool &exiftool = m_profile->getExiftool();
 			exiftool.start();
 			exiftool.setMetadata(
@@ -957,7 +955,9 @@ qulonglong Image::id() const { return m_id; }
 QVariantMap Image::identity(bool id) const
 {
 	if (m_identity.isEmpty() && id) {
-		return {{"id", m_id}};
+		QVariantMap identity;
+		identity.insert("id", m_id);
+		return identity;
 	}
 	return m_identity;
 }
@@ -1109,7 +1109,7 @@ QString Image::tooltip() const
 	const QString &score = token<QString>("score");
 
 	return QStringLiteral("%1%2%3%4%5%6%7%8%9")
-		.arg(m_tags.isEmpty() ? " " : tr("<b>Tags:</b> %1<br/><br/>").arg(TagStylist(m_profile).stylished(m_tags, false, false, m_settings->value("Viewer/tagOrder", "type").toString()).join(' ')))
+		.arg(m_tags.isEmpty() ? " " : tr("<b>Tags:</b> %1<br/><br/>").arg(TagStylist(m_profile).stylished(m_tags, false, false, m_settings->value("Viewer/tagOrder", "type").toString()).join(" ")))
 		.arg(m_id == 0 ? " " : tr("<b>ID:</b> %1<br/>").arg(m_id))
 		.arg(m_name.isEmpty() ? " " : tr("<b>Name:</b> %1<br/>").arg(m_name))
 		.arg(rating.isEmpty() ? " " : tr("<b>Rating:</b> %1<br/>").arg(rating))
@@ -1142,7 +1142,7 @@ QList<QStrP> Image::detailsData() const
 	int parentId = token<int>("parentid");
 
 	return {
-		QStrP(tr("Tags"), TagStylist(m_profile).stylished(m_tags, false, false, m_settings->value("Viewer/tagOrder", "type").toString()).join(' ')),
+		QStrP(tr("Tags"), TagStylist(m_profile).stylished(m_tags, false, false, m_settings->value("Viewer/tagOrder", "type").toString()).join(" ")),
 		QStrP(),
 		QStrP(tr("ID"), m_id != 0 ? QString::number(m_id) : unknown),
 		QStrP(tr("MD5"), !m_md5.isEmpty() ? m_md5 : unknown),
@@ -1270,11 +1270,11 @@ QMap<QString, Token> Image::generateTokens(Profile *profile) const
 
 	// Pool
 	static const QRegularExpression poolRegexp("pool:(\\d+)");
-	QRegularExpressionMatch poolMatch = poolRegexp.match(m_search.join(' '));
+	QRegularExpressionMatch poolMatch = poolRegexp.match(m_search.join(" "));
 	tokens.insert("pool", Token(poolMatch.hasMatch() ? poolMatch.captured(1) : "", ""));
 
 	// Metadata
-	tokens.insert("filename", Token(QUrl::fromPercentEncoding(m_url.fileName().section('.', 0, -2).toUtf8()), ""));
+	tokens.insert("filename", Token(QUrl::fromPercentEncoding(urlFileName(m_url).section('.', 0, -2).toUtf8()), ""));
 	tokens.insert("website", Token(m_parentSite->url()));
 	tokens.insert("websitename", Token(m_parentSite->name()));
 	tokens.insert("md5", Token(md5()));
@@ -1302,7 +1302,7 @@ QMap<QString, Token> Image::generateTokens(Profile *profile) const
 	for (int i = m_search.size(); i < 10; ++i) {
 		tokens.insert("search_" + QString::number(i + 1), Token(""));
 	}
-	tokens.insert("search", Token(m_search.join(' ')));
+	tokens.insert("search", Token(m_search.join(" ")));
 
 	// Raw untouched tags (with underscores)
 	for (const Tag &tag : m_tags) {
@@ -1351,7 +1351,7 @@ QMap<QString, Token> Image::generateTokens(Profile *profile) const
 	tokens.insert("meta", Token(details["meta"], "keepAll", "none", "multiple"));
 	tokens.insert("lore", Token(details["lore"], "keepAll", "none", "multiple"));
 	tokens.insert("allos", Token(details["allos"]));
-	tokens.insert("allo", Token(details["allos"].join(' ')));
+	tokens.insert("allo", Token(details["allos"].join(" ")));
 	tokens.insert("tags", Token(QVariant::fromValue(tags)));
 	tokens.insert("all", Token(details["alls"]));
 	tokens.insert("all_namespaces", Token(details["alls_namespaces"]));
@@ -1370,10 +1370,9 @@ QMap<QString, Token> Image::generateTokens(Profile *profile) const
 	}
 
 	// Extra tokens
-	static const QVariantMap defaultValues
-	{
+	static const QVariantMap defaultValues = q4Map<QString, QVariant>({
 		{ "rating", "unknown" },
-	};
+	});
 	for (auto it = m_data.constBegin(); it != m_data.constEnd(); ++it) {
 		tokens.insert(it.key(), Token(it.value(), defaultValues.value(it.key())));
 	}

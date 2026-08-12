@@ -118,7 +118,7 @@ QStringList Blacklist::match(const QMap<QString, Token> &tokens, bool invert) co
 			res.append(filter->toString(false));
 		}
 		if (allDetected) {
-			detected.append(res.join(' '));
+			detected.append(res.join(" "));
 		}
 	}
 	return detected;

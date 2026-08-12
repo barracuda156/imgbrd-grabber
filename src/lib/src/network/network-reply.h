@@ -44,7 +44,9 @@ class NetworkReply : public QObject
 	signals:
 		void readyRead();
 		void downloadProgress(qint64 bytesReceived, qint64 bytesTotal);
-		void redirected(const QUrl &url);
+		// No `redirected` signal: QNetworkReply::redirected is Qt 5.6, and it only
+		// fires under a redirect policy anyway. Consumers already read
+		// RedirectionTargetAttribute after finished() (Qt4's only mechanism).
 		void finished();
 
 	private:

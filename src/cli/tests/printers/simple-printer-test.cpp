@@ -57,7 +57,7 @@ TEST_CASE("SimplePrinter")
 
 	SECTION("Print image")
 	{
-		Image image(site, {{ "id", "123" }, { "md5", "test_md5" }, { "file_url", "https://test.com/image.jpg" }}, profile.data());
+		Image image(site, q4Map<QString, QString>({{ "id", "123" }, { "md5", "test_md5" }, { "file_url", "https://test.com/image.jpg" }}), profile.data());
 
 		printer.print(image);
 		REQUIRE(output == "https://test.com/image.jpg\n");
@@ -66,9 +66,9 @@ TEST_CASE("SimplePrinter")
 	SECTION("Print images")
 	{
 		QList<QSharedPointer<Image>> images {
-			QSharedPointer<Image>(new Image(site, {{ "id", "123" }, { "md5", "test_md5_1" }, { "file_url", "https://test.com/image_1.jpg" }}, profile.data())),
-			QSharedPointer<Image>(new Image(site, {{ "id", "456" }, { "md5", "test_md5_2" }, { "file_url", "https://test.com/image_2.jpg" }}, profile.data())),
-			QSharedPointer<Image>(new Image(site, {{ "id", "789" }, { "md5", "test_md5_3" }, { "file_url", "https://test.com/image_3.jpg" }}, profile.data())),
+			QSharedPointer<Image>(new Image(site, q4Map<QString, QString>({{ "id", "123" }, { "md5", "test_md5_1" }, { "file_url", "https://test.com/image_1.jpg" }}), profile.data())),
+			QSharedPointer<Image>(new Image(site, q4Map<QString, QString>({{ "id", "456" }, { "md5", "test_md5_2" }, { "file_url", "https://test.com/image_2.jpg" }}), profile.data())),
+			QSharedPointer<Image>(new Image(site, q4Map<QString, QString>({{ "id", "789" }, { "md5", "test_md5_3" }, { "file_url", "https://test.com/image_3.jpg" }}), profile.data())),
 		};
 
 		printer.print(images);

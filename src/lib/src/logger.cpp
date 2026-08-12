@@ -85,8 +85,7 @@ void Logger::setExitOnError(bool val)
  */
 void Logger::messageOutput(QtMsgType type, const QMessageLogContext &context, const QString &message)
 {
-	static const QMap<QtMsgType, LogLevel> messageTypes
-	{
+	static const QMap<QtMsgType, LogLevel> messageTypes = q4Map<QtMsgType, LogLevel>({
 		{ QtMsgType::QtDebugMsg, Logger::Debug },
 		#if (QT_VERSION >= QT_VERSION_CHECK(5, 5, 0))
 			{ QtMsgType::QtInfoMsg, Logger::Info },
@@ -95,7 +94,7 @@ void Logger::messageOutput(QtMsgType type, const QMessageLogContext &context, co
 		{ QtMsgType::QtCriticalMsg, Logger::Error },
 		{ QtMsgType::QtFatalMsg, Logger::Error },
 		{ QtMsgType::QtSystemMsg, Logger::Error },
-	};
+	});
 
 	QString label = QStringLiteral("[Qt]");
 	QString category(context.category);

@@ -42,6 +42,13 @@ class PersistentCookieJar : public QNetworkCookieJar
 		 */
 		bool insertCookies(const QList<QNetworkCookie> &cookies);
 
+		// QNetworkCookieJar::insertCookie/deleteCookie (Qt 5.0), rebuilt on
+		// Qt4's protected allCookies()/setAllCookies(). Same semantics:
+		// identity is (name, domain, path); inserting an expired cookie
+		// only deletes.
+		bool insertCookie(const QNetworkCookie &cookie);
+		bool deleteCookie(const QNetworkCookie &cookie);
+
 		QList<QNetworkCookie> getAllCookies() const;
 		QList<QNetworkCookie> cookiesForUrl(const QUrl &url) const override;
 		bool setCookiesFromUrl(const QList<QNetworkCookie> &cookieList, const QUrl &url) override;

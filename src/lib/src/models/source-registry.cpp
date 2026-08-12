@@ -18,9 +18,9 @@ SourceRegistry::SourceRegistry(QString jsonUrl, QObject *parent)
 
 void SourceRegistry::load()
 {
-	QNetworkRequest request(m_jsonUrl);
-	request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+	m_redirects = 0;
 
+	QNetworkRequest request(m_jsonUrl);
 	NetworkReply *reply = m_manager->get(request);
 	connect(reply, SIGNAL(finished()), this, SLOT(jsonLoaded()));
 }
@@ -28,6 +28,22 @@ void SourceRegistry::load()
 void SourceRegistry::jsonLoaded()
 {
 	auto *reply = qobject_cast<NetworkReply*>(sender());
+
+	// Follow redirects manually (Qt4 has no automatic redirect policy)
+	const QUrl redirect = reply->attribute(QNetworkRequest::RedirectionTargetAttribute).toUrl();
+	if (!redirect.isEmpty()) {
+		const QUrl newUrl = reply->url().resolved(redirect);
+		reply->deleteLater();
+		if (++m_redirects > 5) {
+			log(QStringLiteral("Too many redirects loading source registry metadata from `%1`").arg(m_jsonUrl), Logger::Error);
+			m_isValid = false;
+			emit loaded(false);
+			return;
+		}
+		NetworkReply *newReply = m_manager->get(QNetworkRequest(newUrl));
+		connect(newReply, SIGNAL(finished()), this, SLOT(jsonLoaded()));
+		return;
+	}
 
 	// Loading error
 	if (reply->error() != NetworkReply::NetworkError::NoError) {

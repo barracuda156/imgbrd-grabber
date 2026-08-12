@@ -42,10 +42,12 @@ void UserAgentClientHints::setRequestHeaders(QNetworkRequest &request) const
  */
 QString UserAgentClientHints::arch() const
 {
-	if (QSysInfo::currentCpuArchitecture().startsWith("arm")) {
+	// QSysInfo::currentCpuArchitecture is Qt 5.4; same result at compile time
+	#if defined(__arm__) || defined(__aarch64__) || defined(_M_ARM) || defined(_M_ARM64)
 		return "arm";
-	}
-	return "x86";
+	#else
+		return "x86";
+	#endif
 }
 
 /**

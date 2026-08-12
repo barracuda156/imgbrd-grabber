@@ -28,13 +28,12 @@ JavaScriptSourceEngine::JavaScriptSourceEngine(QString path, QString helperFile,
 void JavaScriptSourceEngine::load()
 {
 	// Tag format mapper
-	static const QMap<QString, TagNameFormat::CaseFormat> caseAssoc
-	{
+	static const QMap<QString, TagNameFormat::CaseFormat> caseAssoc = q4Map<QString, TagNameFormat::CaseFormat>({
 		{ "lower", TagNameFormat::Lower },
 		{ "upper_first", TagNameFormat::UpperFirst },
 		{ "upper", TagNameFormat::Upper },
 		{ "caps", TagNameFormat::Caps },
-	};
+	});
 
 	// Javascript models
 	QFile js(m_path);

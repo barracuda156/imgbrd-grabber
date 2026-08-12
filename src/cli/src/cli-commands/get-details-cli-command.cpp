@@ -27,7 +27,7 @@ bool GetDetailsCliCommand::validate()
 
 void GetDetailsCliCommand::run()
 {
-	QMap<QString, QString> details = {{ "page_url", m_pageUrl }};
+	QMap<QString, QString> details = q4Map<QString, QString>({{ "page_url", m_pageUrl }});
 
 	m_image = new Image(m_sites[0], details, m_profile);
 	m_image->setPromoteDetailParsWarn(true);

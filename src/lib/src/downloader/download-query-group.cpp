@@ -60,7 +60,9 @@ bool DownloadQueryGroup::read(const QJsonObject &json, Profile *profile)
 	galleriesCountAsOne = json["galleriesCountAsOne"].toBool();
 
 	static const QRegularExpression nlExpr("(?<=^|[^\\\\])\\\\n");
-	filename = json["filename"].toString().replace(nlExpr, "\n").replace("\\\\n", "\\n");
+	filename = json["filename"].toString();
+	replaceRegex(filename, nlExpr, "\n");
+	filename.replace("\\\\n", "\\n");
 	path = json["path"].toString();
 
 	progressVal = json["progressVal"].toInt();

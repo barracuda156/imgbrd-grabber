@@ -112,8 +112,10 @@ QString ImageSize::md5() const
 			QCryptographicHash hash(QCryptographicHash::Md5);
 
 			QFile f(path);
-			f.open(QFile::ReadOnly);
-			hash.addData(&f);
+	f.open(QFile::ReadOnly);
+			while (!f.atEnd()) {
+				hash.addData(f.read(1 << 16)); // addData(QIODevice*) is Qt 5.0
+			}
 			f.close();
 
 			m_md5 = hash.result().toHex();

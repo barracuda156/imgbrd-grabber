@@ -291,7 +291,7 @@ QDateTime qDateTimeFromString(const QString &str)
 	// UTC timestamp
 	const uint toInt = str.toUInt();
 	if (toInt != 0) {
-		return QDateTime::fromSecsSinceEpoch(toInt, Qt::UTC);
+		return QDateTime::fromMSecsSinceEpoch(qint64(toInt) * 1000).toUTC();
 	}
 
 	// ISO 8601
@@ -336,7 +336,7 @@ QDateTime qDateTimeFromString(const QString &str)
 		const QTime time = QTime::fromString(str.mid(11, 8), QStringLiteral("HH:mm:ss"));
 		date.setDate(QDate(year, month, day));
 		date.setTime(time);
-		date.setOffsetFromUtc(qFloor(3600 * decay));
+		date.setUtcOffset(qFloor(3600 * decay));
 	}
 
 	return date;
@@ -528,7 +528,7 @@ bool setFileCreationDate(const QString &path, const QDateTime &datetime)
 			return false;
 		}
 
-		const LONGLONG ll = Int32x32To64(datetime.toSecsSinceEpoch(), 10000000) + 116444736000000000;
+		const LONGLONG ll = Int32x32To64((datetime.toMSecsSinceEpoch() / 1000), 10000000) + 116444736000000000;
 		FILETIME pcreationtime;
 		pcreationtime.dwLowDateTime = static_cast<DWORD>(ll);
 		pcreationtime.dwHighDateTime = ll >> 32;
@@ -541,8 +541,8 @@ bool setFileCreationDate(const QString &path, const QDateTime &datetime)
 		CloseHandle(hfile);
 	#else
 		struct utimbuf timebuffer;
-		timebuffer.modtime = datetime.toSecsSinceEpoch();
-		timebuffer.actime = QDateTime::currentDateTimeUtc().toSecsSinceEpoch();
+		timebuffer.modtime = datetime.toMSecsSinceEpoch() / 1000;
+		timebuffer.actime = QDateTime::currentDateTimeUtc().toMSecsSinceEpoch() / 1000;
 		if ((utime(path.toStdString().c_str(), &timebuffer)) < 0) {
 			log(QStringLiteral("Unable to change the file creation date (%1 - %2): %3").arg(lastError()).arg(lastErrorString(), path), Logger::Error);
 			return false;
@@ -559,7 +559,7 @@ bool setFileCreationDate(const QString &path, const QDateTime &datetime)
 QString stripTags(QString str)
 {
 	static const QRegularExpression strip(QStringLiteral("<[^>]*>"));
-	return str.remove(strip);
+	return removeRegex(str, strip);
 }
 
 /**
@@ -607,7 +607,7 @@ QString getExtension(const QString &url)
 
 QString getExtension(const QUrl &url)
 {
-	const QString ext = getExtension(url.fileName());
+	const QString ext = getExtension(urlFileName(url));
 
 	static const QStringList ignored { "php", "html" };
 	if (ext.isEmpty() || ignored.contains(ext)) {
@@ -1012,11 +1012,11 @@ QString parseGithubLinks(QString str)
 {
 	// Issue links
 	static const QRegularExpression issueLinks("(issue|fix) #(\\d+)");
-	str.replace(issueLinks, "\\1 <a href='" + QStringLiteral(PROJECT_GITHUB_URL) + R"(/issues/\2'>#\2</a>)");
+	replaceRegex(str, issueLinks, "\\1 <a href='" + QStringLiteral(PROJECT_GITHUB_URL) + R"(/issues/\2'>#\2</a>)");
 
 	// Commit hashes
 	static const QRegularExpression commitHashes("([0-9a-f]{8})([0-9a-f]{32})");
-	str.replace(commitHashes, "<a href='" + QStringLiteral(PROJECT_GITHUB_URL) + R"(/commit/\1\2'>\1</a>)");
+	replaceRegex(str, commitHashes, "<a href='" + QStringLiteral(PROJECT_GITHUB_URL) + R"(/commit/\1\2'>\1</a>)");
 
 	return str;
 }
@@ -1111,7 +1111,7 @@ QList<QPair<QString, QStringList>> listFilesFromDirectory(const QDir &dir, const
 
 QUrl removeCacheBuster(QUrl url)
 {
-	const QString query = url.query();
+	const QString query = QString::fromUtf8(url.encodedQuery());
 	if (query.isEmpty()) {
 		return url;
 	}
@@ -1120,7 +1120,7 @@ QUrl removeCacheBuster(QUrl url)
 	bool ok;
 	query.toInt(&ok);
 	if (ok) {
-		url.setQuery(QString());
+		url.setEncodedQuery(QByteArray());
 	}
 
 	return url;

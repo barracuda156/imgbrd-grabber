@@ -1,6 +1,7 @@
 #ifndef TOKEN_H
 #define TOKEN_H
 
+#include <QMap>
 #include <QString>
 #include <QVariant>
 #include <functional>
@@ -40,5 +41,12 @@ bool operator==(const Token &lhs, const Token &rhs);
 bool operator!=(const Token &lhs, const Token &rhs);
 
 Q_DECLARE_METATYPE(Token)
+
+// Qt4 has no automatic container metatype declaration (Qt 5.5's
+// Q_DECLARE_METATYPE_TEMPLATE_2ARG), so the token map used with
+// QVariant::fromValue needs an explicit one (through a typedef, since the
+// macro can't take a bare template with a comma).
+typedef QMap<QString, Token> TokenMap;
+Q_DECLARE_METATYPE(TokenMap)
 
 #endif // TOKEN_H

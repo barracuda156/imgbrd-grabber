@@ -33,16 +33,17 @@ QMap<QString, QString> LanguageLoader::getAllLanguages() const
 
 bool LanguageLoader::install(QCoreApplication *app)
 {
-	const bool general = app->installTranslator(&m_translator);
-	const bool qt = app->installTranslator(&m_qtTranslator);
-	return general && qt;
+	// Qt4's installTranslator returns void and cannot report failure
+	app->installTranslator(&m_translator);
+	app->installTranslator(&m_qtTranslator);
+	return true;
 }
 
 bool LanguageLoader::uninstall(QCoreApplication *app)
 {
-	const bool general = app->removeTranslator(&m_translator);
-	const bool qt = app->removeTranslator(&m_qtTranslator);
-	return general && qt;
+	app->removeTranslator(&m_translator);
+	app->removeTranslator(&m_qtTranslator);
+	return true;
 }
 
 bool LanguageLoader::setLanguage(const QString &lang, bool useSystemLocale)
@@ -74,8 +75,7 @@ QLocale LanguageLoader::localeFromString(const QString &lang)
 		return QLocale(QLocale::Portuguese, QLocale::Brazil);
 	}
 
-	static const QMap<QString, QLocale::Language> languages
-	{
+	static const QMap<QString, QLocale::Language> languages = q4Map<QString, QLocale::Language>({
 		{ "Arabic", QLocale::Arabic },
 		{ "Dutch", QLocale::Dutch },
 		{ "English", QLocale::English },
@@ -92,7 +92,7 @@ QLocale LanguageLoader::localeFromString(const QString &lang)
 		{ "Turkish", QLocale::Turkish },
 		{ "Ukrainian", QLocale::Ukrainian },
 		{ "Vietnamese", QLocale::Vietnamese },
-	};
+	});
 	if (languages.contains(lang)) {
 		// If using the same language as the system, directly use the system's locale
 		if (QLocale::system().language() == languages[lang]) {

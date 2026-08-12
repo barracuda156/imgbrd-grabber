@@ -19,14 +19,28 @@ SourceImporter::SourceImporter(Profile *profile, QObject *parent)
 
 void SourceImporter::load(const QUrl &url) const
 {
-	QNetworkRequest request(url);
-	request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+	m_redirects = 0;
 
+	QNetworkRequest request(url);
 	m_manager->get(request);
 }
 
 void SourceImporter::finishedLoading(QNetworkReply *reply)
 {
+	// Follow redirects manually (Qt4 has no automatic redirect policy)
+	const QUrl redirect = reply->attribute(QNetworkRequest::RedirectionTargetAttribute).toUrl();
+	if (!redirect.isEmpty()) {
+		const QUrl newUrl = reply->url().resolved(redirect);
+		reply->deleteLater();
+		if (++m_redirects > 5) {
+			log(QStringLiteral("Too many redirects importing source from `%1`").arg(newUrl.toString()), Logger::Error);
+			emit finished(ImportResult::NetworkError, {});
+			return;
+		}
+		m_manager->get(QNetworkRequest(newUrl));
+		return;
+	}
+
 	// Detect network errors
 	if (reply->error() != QNetworkReply::NoError) {
 		log(QStringLiteral("Network error %1 importing source: %2").arg(reply->error()).arg(reply->errorString()), Logger::Error);

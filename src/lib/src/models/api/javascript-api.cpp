@@ -306,7 +306,7 @@ QSharedPointer<Image> JavascriptApi::makeImage(const QJSValue &raw, Site *site, 
 
 			data.insert("medias", QVariant::fromValue(medias));
 		} else if (val.isArray()) {
-			d[key] = jsToStringList(val).join(key == QLatin1String("sources") ? '\n' : ' ');
+			d[key] = jsToStringList(val).join(key == QLatin1String("sources") ? "\n" : " ");
 		} else {
 			d[key] = val.toString();
 		}
@@ -320,7 +320,7 @@ QSharedPointer<Image> JavascriptApi::makeImage(const QJSValue &raw, Site *site, 
 		}
 	}
 
-	return nullptr;
+	return {};
 }
 
 ParsedPage JavascriptApi::parsePageInternal(const QString &type, Page *parentPage, const QString &source, int statusCode, int first) const

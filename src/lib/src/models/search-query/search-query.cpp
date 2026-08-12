@@ -13,7 +13,7 @@ QString SearchQuery::toString() const
 		return "Gallery: " + gallery->name();
 	}
 
-	return tags.join(' ');
+	return tags.join(" ");
 }
 
 
