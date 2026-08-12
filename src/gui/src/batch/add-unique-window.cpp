@@ -164,13 +164,13 @@ void AddUniqueWindow::loadNext()
 		details.insert("md5", q.md5);
 
 		m_image = QSharedPointer<Image>(new Image(q.site, details, m_profile));
-		connect(m_image.data(), &Image::finishedLoadingTags, this, &AddUniqueWindow::addLoadedImage);
+		connect(m_image.data(), SIGNAL(finishedLoadingTags(Image::LoadTagsResult)), this, SLOT(addLoadedImage()));
 		m_image->loadDetails();
 	} else {
 		const QString query = q.id.isEmpty() ? "md5:" + q.md5 : "id:" + q.id;
 		const QStringList search { query, "status:any" };
 		m_page = new Page(m_profile, q.site, m_sites.values(), search, 1, 1);
-		connect(m_page, &Page::finishedLoading, this, &AddUniqueWindow::replyFinished);
+		connect(m_page, SIGNAL(finishedLoading(Page*)), this, SLOT(replyFinished(Page*)));
 		m_page->load();
 	}
 }

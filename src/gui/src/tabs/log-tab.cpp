@@ -25,7 +25,7 @@ LogTab::LogTab(QWidget *parent)
 		logFile.close();
 	}
 
-	connect(&Logger::getInstance(), &Logger::newLog, this, &LogTab::write);
+	connect(&Logger::getInstance(), SIGNAL(newLog(QString)), this, SLOT(write(QString)));
 }
 
 LogTab::~LogTab()

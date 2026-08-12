@@ -29,7 +29,7 @@ AboutWindow::AboutWindow(const QString &version, QWidget *parent)
 
 	setFixedSize(600, heightForWidth(600));
 
-	connect(&m_updater, &ProgramUpdater::finished, this, &AboutWindow::finished);
+	connect(&m_updater, SIGNAL(finished(QString,bool,QString)), this, SLOT(finished(QString,bool)));
 	m_updater.checkForUpdates();
 }
 

@@ -16,6 +16,7 @@
 #include "monitor-window.h"
 #include "monitoring/monitor.h"
 #include "monitoring/monitor-manager.h"
+#include "functor-slot.h"
 
 
 MonitorsTab::MonitorsTab(Profile *profile, MonitorManager *monitorManager, MonitoringCenter *monitoringCenter, MainWindow *parent)
@@ -28,18 +29,18 @@ MonitorsTab::MonitorsTab(Profile *profile, MonitorManager *monitorManager, Monit
 	m_monitorTableModel->setSortRole(Qt::UserRole);
 	m_monitorTableModel->setSourceModel(monitorTableModel);
 	ui->tableMonitors->setModel(m_monitorTableModel);
-	connect(m_monitoringCenter, &MonitoringCenter::statusChanged, monitorTableModel, &MonitorTableModel::setStatus);
+	connect(m_monitoringCenter, SIGNAL(statusChanged(Monitor,MonitoringCenter::MonitoringStatus)), monitorTableModel, SLOT(setStatus(Monitor,MonitoringCenter::MonitoringStatus)));
 
 	// Re-trigger sort on insert (FIXME: we shouldn't need to do this)
-	connect(m_monitorTableModel, &MonitorTableModel::rowsInserted, [=]() {
-		QTimer::singleShot(1, [=]() {
+	connectFunctor(m_monitorTableModel, SIGNAL(rowsInserted(QModelIndex,int,int)), m_monitorTableModel, [=]() {
+		singleShotFunctor(1, this, [=]() {
 			m_monitorTableModel->invalidate();
 		});
 	});
 
 	auto *actionRemoveSelected = new QShortcut(QKeySequence::Delete, ui->tableMonitors);
 	actionRemoveSelected->setContext(Qt::WidgetWithChildrenShortcut);
-	connect(actionRemoveSelected, &QShortcut::activated, this, &MonitorsTab::removeSelected);
+	connect(actionRemoveSelected, SIGNAL(activated()), this, SLOT(removeSelected()));
 
 	ui->tableMonitors->loadGeometry(m_settings, "Monitoring", QList<int> { 0, 1, 2, 3, 4 });
 }

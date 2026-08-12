@@ -9,6 +9,7 @@
 #include "downloader/download-query-group.h"
 #include "favorite-window.h"
 #include "functions.h"
+#include "functor-slot.h"
 #include "helpers.h"
 #include "logger.h"
 #include "main-window.h"
@@ -85,9 +86,9 @@ FavoritesTab::FavoritesTab(Profile *profile, DownloadQueue *downloadQueue, MainW
 
 	auto *closeShortcut = new QShortcut(getKeySequence(m_settings, "Main/Shortcuts/keyFavoritesBack", Qt::Key_Escape), this);
 	closeShortcut->setContext(Qt::WidgetWithChildrenShortcut);
-	connect(closeShortcut, &QShortcut::activated, this, &FavoritesTab::favoritesBack);
+	connect(closeShortcut, SIGNAL(activated()), this, SLOT(favoritesBack()));
 
-	connect(m_profile, &Profile::favoritesChanged, this, &FavoritesTab::updateFavorites);
+	connect(m_profile, SIGNAL(favoritesChanged()), this, SLOT(updateFavorites()));
 	updateFavorites();
 }
 
@@ -439,14 +440,14 @@ void FavoritesTab::thumbnailContextMenu(QMenu *menu, const QSharedPointer<Image>
 
 	// Mark as "last viewed"
 	auto *actionMarkAsLastViewed = new QAction(QIcon(":/images/icons/eye.png"), tr("Mark as last viewed"), menu);
-	connect(actionMarkAsLastViewed, &QAction::triggered, [this, img]() {
+	connectFunctor(actionMarkAsLastViewed, SIGNAL(triggered(bool)), actionMarkAsLastViewed, [this, img]() {
 		this->setFavoriteViewed(m_currentTags, img);
 	});
 	menu->insertAction(first, actionMarkAsLastViewed);
 
 	// Choose selected image as favorite thumbnail
 	auto *actionUseAsThumbnail = new QAction(QIcon(":/images/icons/save.png"), tr("Choose as image"), menu);
-	connect(actionUseAsThumbnail, &QAction::triggered, [this, img]() {
+	connectFunctor(actionUseAsThumbnail, SIGNAL(triggered(bool)), actionUseAsThumbnail, [this, img]() {
 		const int index = m_favorites.indexOf(Favorite(m_currentTags));
 		if (index >= 0) {
 			m_favorites[index].setImage(img->previewImage());

@@ -22,7 +22,7 @@ FilenameWindow::FilenameWindow(Profile *profile, QString value, QWidget *parent)
 		m_scintilla = new QTextEdit(this);
 	#endif
 
-	connect(ui->radioJavascript, &QRadioButton::toggled, m_scintilla, &QWidget::setEnabled);
+	connect(ui->radioJavascript, SIGNAL(toggled(bool)), m_scintilla, SLOT(setEnabled(bool)));
 	ui->verticalLayout->insertWidget(ui->verticalLayout->count() - 1, m_scintilla);
 
 	if (value.startsWith("javascript:")) {
@@ -36,7 +36,7 @@ FilenameWindow::FilenameWindow(Profile *profile, QString value, QWidget *parent)
 		ui->radioClassic->toggle();
 	}
 
-	connect(this, &QDialog::accepted, this, &FilenameWindow::send);
+	connect(this, SIGNAL(accepted()), this, SLOT(send()));
 }
 
 FilenameWindow::~FilenameWindow()

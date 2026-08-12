@@ -8,7 +8,7 @@
 ThemeLoader::ThemeLoader(QString path, QSettings *settings, QObject *parent)
 	: QObject(parent), m_path(std::move(path)), m_settings(settings)
 {
-	connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, &ThemeLoader::themeFileChanged);
+	connect(&m_watcher, SIGNAL(fileChanged(QString)), this, SLOT(themeFileChanged()));
 }
 
 QStringList ThemeLoader::getAllThemes() const

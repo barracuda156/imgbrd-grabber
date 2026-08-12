@@ -18,7 +18,7 @@ FavoritesDock::FavoritesDock(Profile *profile, QWidget *parent)
 {
 	ui->setupUi(this);
 
-	connect(profile, &Profile::favoritesChanged, this, &FavoritesDock::refresh);
+	connect(profile, SIGNAL(favoritesChanged()), this, SLOT(refresh()));
 
 	refresh();
 }
@@ -50,7 +50,7 @@ void FavoritesDock::contextMenu(const QPoint &pos)
 
 	const QList<Site*> sites = m_currentTab->loadSites();
 	auto *menu = new TagContextMenu(m_hover, {}, {}, m_profile, sites, false, this);
-	connect(menu, &TagContextMenu::openNewTab, this, &FavoritesDock::emitOpenInNewTab);
+	connect(menu, SIGNAL(openNewTab()), this, SLOT(emitOpenInNewTab()));
 	menu->exec(QCursor::pos());
 }
 

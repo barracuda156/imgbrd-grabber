@@ -26,7 +26,7 @@ LogWindow::LogWindow(int index, Profile *profile, QWidget *parent)
 		ui->textEditContent->setPlainText(dta["content"].toString());
 	}
 
-	connect(this, &QDialog::accepted, this, &LogWindow::save);
+	connect(this, SIGNAL(accepted()), this, SLOT(save()));
 }
 
 LogWindow::~LogWindow()
@@ -46,7 +46,7 @@ void LogWindow::choosePath()
 void LogWindow::chooseFilename()
 {
 	auto *fw = new FilenameWindow(m_profile, ui->lineFilename->text(), this);
-	connect(fw, &FilenameWindow::validated, ui->lineFilename, &QLineEdit::setText);
+	connect(fw, SIGNAL(validated(QString)), ui->lineFilename, SLOT(setText(QString)));
 	setupDialogShortcuts(fw, m_profile->getSettings());
 	fw->show();
 }

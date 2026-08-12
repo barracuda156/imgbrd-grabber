@@ -41,7 +41,7 @@ FavoriteWindow::FavoriteWindow(Profile *profile, Favorite favorite, QWidget *par
 		ui->lineFilenameOverride->setText(monitor.filenameOverride());
 	}
 
-	connect(this, &QDialog::accepted, this, &FavoriteWindow::save);
+	connect(this, SIGNAL(accepted()), this, SLOT(save()));
 }
 
 /**

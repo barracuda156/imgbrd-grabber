@@ -19,7 +19,7 @@ WebServiceWindow::WebServiceWindow(const ReverseSearchEngine *webService, QWidge
 		ui->lineUrl->setText(webService->tpl());
 	}
 
-	connect(this, &QDialog::accepted, this, &WebServiceWindow::getFavicon);
+	connect(this, SIGNAL(accepted()), this, SLOT(getFavicon()));
 }
 
 WebServiceWindow::~WebServiceWindow()
@@ -34,7 +34,7 @@ void WebServiceWindow::getFavicon()
 	const QString favicon = url.scheme() + "://" + url.authority() + "/favicon.ico";
 
 	m_faviconReply = m_networkAccessManager->get(QNetworkRequest(QUrl(favicon)));
-	connect(m_faviconReply, &NetworkReply::finished, this, &WebServiceWindow::faviconReceived);
+	connect(m_faviconReply, SIGNAL(finished()), this, SLOT(faviconReceived()));
 }
 
 void WebServiceWindow::faviconReceived()
@@ -43,7 +43,7 @@ void WebServiceWindow::faviconReceived()
 	QUrl redirection = m_faviconReply->attribute(QNetworkRequest::RedirectionTargetAttribute).toUrl();
 	if (!redirection.isEmpty()) {
 		m_faviconReply = m_networkAccessManager->get(QNetworkRequest(QUrl(redirection)));
-		connect(m_faviconReply, &NetworkReply::finished, this, &WebServiceWindow::faviconReceived);
+		connect(m_faviconReply, SIGNAL(finished()), this, SLOT(faviconReceived()));
 		return;
 	}
 

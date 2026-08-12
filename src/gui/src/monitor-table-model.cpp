@@ -4,6 +4,7 @@
 #include <QtMath>
 #include <QVariant>
 #include <utility>
+#include "functor-slot.h"
 #include "models/site.h"
 #include "monitoring/monitoring-center.h"
 #include "monitoring/monitor.h"
@@ -13,11 +14,11 @@
 MonitorTableModel::MonitorTableModel(MonitorManager *monitorManager, QSettings *settings, QObject *parent)
 	: QAbstractTableModel(parent), m_monitorManager(monitorManager), m_settings(settings)
 {
-	connect(m_monitorManager, &MonitorManager::changed, this, &MonitorTableModel::changed);
-	connect(m_monitorManager, &MonitorManager::inserted, this, &MonitorTableModel::inserted);
-	connect(m_monitorManager, &MonitorManager::removed, this, &MonitorTableModel::removed);
+	connect(m_monitorManager, SIGNAL(changed()), this, SLOT(changed()));
+	connect(m_monitorManager, SIGNAL(inserted(int)), this, SLOT(inserted(int)));
+	connect(m_monitorManager, SIGNAL(removed(int)), this, SLOT(removed(int)));
 
-	connect(&m_refreshTimer, &QTimer::timeout, [=]() {
+	connectFunctor(&m_refreshTimer, SIGNAL(timeout()), this, [=]() {
 		emit dataChanged(index(0, 6), index(rowCount() - 1, 7));
 	});
 	m_refreshTimer.start(60 * 1000);

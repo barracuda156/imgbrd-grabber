@@ -33,7 +33,7 @@ MonitorWindow::MonitorWindow(Profile *profile, Monitor monitor, QWidget *parent)
 	ui->lineDownloadFilenameOverride->setText(m_monitor.filenameOverride());
 	ui->checkGetBlacklisted->setChecked(m_monitor.getBlacklisted());
 
-	connect(this, &QDialog::accepted, this, &MonitorWindow::save);
+	connect(this, SIGNAL(accepted()), this, SLOT(save()));
 
 	// You can't use notifications without the system tray icon
 	const bool enableTray = m_profile->getSettings()->value("Monitoring/enableTray", false).toBool();

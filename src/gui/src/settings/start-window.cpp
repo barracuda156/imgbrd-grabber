@@ -42,7 +42,7 @@ StartWindow::StartWindow(Profile *profile, QWidget *parent)
 	ui->lineFolder->setText(desktop.absoluteFilePath("Grabber"));
 	ui->lineFilename->setText("%md5%.%ext%");
 
-	connect(this, &QDialog::accepted, this, &StartWindow::save);
+	connect(this, SIGNAL(accepted()), this, SLOT(save()));
 }
 
 /**
@@ -63,7 +63,7 @@ void StartWindow::chooseFolder()
 void StartWindow::chooseFormat()
 {
 	auto *fw = new FilenameWindow(m_profile, ui->lineFilename->text(), this);
-	connect(fw, &FilenameWindow::validated, ui->lineFilename, &QLineEdit::setText);
+	connect(fw, SIGNAL(validated(QString)), ui->lineFilename, SLOT(setText(QString)));
 	fw->show();
 }
 
