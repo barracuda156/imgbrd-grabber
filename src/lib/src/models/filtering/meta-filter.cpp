@@ -74,7 +74,9 @@ static QDateTime ageToDate(const QString &text)
 		base = ageToDateTestNow;
 	} else {
 		base = QDateTime::currentDateTimeUtc();
-		base.setTimeZone(ageToDateImage.timeZone());
+		// Qt4: no QDateTime::setTimeZone/timeZone; utcOffset carries the same
+		// information for the offset-parsed datetimes this compares against
+		base.setUtcOffset(ageToDateImage.utcOffset());
 	}
 
 	if (type.startsWith("y")) {

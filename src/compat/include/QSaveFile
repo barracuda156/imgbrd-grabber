@@ -1,0 +1,30 @@
+#ifndef QT4COMPAT_QSAVEFILE_H
+#define QT4COMPAT_QSAVEFILE_H
+
+// Qt4 backport of QSaveFile (Qt 5.1): write into a temporary sibling file,
+// atomically rename over the target on commit(). Uncommitted data is
+// discarded on destruction, preserving the "no partial writes ever visible"
+// contract that safeWriteFile() (file-utils.cpp) relies on.
+//
+// Deviation from Qt5: fileName() reports the temporary file while open (the
+// call sites never ask).
+
+#include <QFile>
+
+class QSaveFile : public QFile
+{
+	public:
+		explicit QSaveFile(const QString &name);
+		~QSaveFile() override;
+
+		bool open(OpenMode mode) override;
+		bool commit();
+		void cancelWriting();
+
+	private:
+		QString m_targetName;
+		QString m_tempName;
+		bool m_committed;
+};
+
+#endif // QT4COMPAT_QSAVEFILE_H

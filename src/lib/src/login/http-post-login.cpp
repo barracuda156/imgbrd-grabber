@@ -19,7 +19,7 @@ NetworkReply *HttpPostLogin::getReply(const QUrl &url, const QUrlQuery &query) c
 		request.setRawHeader(it.key().toLatin1(), it.value().toLatin1());
 	}
 
-	QString data = query.query(QUrl::FullyEncoded)
+	QString data = query.query() // compat QUrlQuery always serializes fully-encoded
 		.replace('+', "%2B")
 		.replace("%20", "+");
 	return m_manager->post(request, data.toUtf8());

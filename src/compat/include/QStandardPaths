@@ -1,0 +1,39 @@
+#ifndef QT4COMPAT_QSTANDARDPATHS_H
+#define QT4COMPAT_QSTANDARDPATHS_H
+
+// Qt4 backport of QStandardPaths (Qt 5.0), writableLocation() only (the sole
+// method this codebase uses). Backed by QDesktopServices::storageLocation
+// plus hand-rolled paths for the location types Qt4 never had.
+
+#include <QString>
+
+class QStandardPaths
+{
+	public:
+		enum StandardLocation {
+			DesktopLocation,
+			DocumentsLocation,
+			FontsLocation,
+			ApplicationsLocation,
+			MusicLocation,
+			MoviesLocation,
+			PicturesLocation,
+			TempLocation,
+			HomeLocation,
+			DataLocation,
+			CacheLocation,
+			GenericDataLocation,
+			RuntimeLocation,
+			ConfigLocation,
+			DownloadLocation,
+			GenericCacheLocation,
+			GenericConfigLocation,
+			AppDataLocation,
+			AppConfigLocation,
+			AppLocalDataLocation = AppDataLocation
+		};
+
+		static QString writableLocation(StandardLocation type);
+};
+
+#endif // QT4COMPAT_QSTANDARDPATHS_H

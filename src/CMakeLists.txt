@@ -133,6 +133,15 @@ message(STATUS "Qt4 version: ${QTVERSION}")
 # '#include <QJsonObject>' keeps resolving exactly as it did under Qt6.
 include_directories("${CMAKE_CURRENT_SOURCE_DIR}/lib/vendor/qjson4")
 
+# Qt4 compat layer: class-shaped shims (QRegularExpression over PCRE2,
+# QUrlQuery, QSaveFile, ...) in compat/include + a static library for the
+# out-of-line parts. qt4compat.h is force-included into first-party targets
+# via QT4COMPAT_FORCE_INCLUDE (per-target, so vendored code like Catch2 stays
+# untouched).
+include_directories("${CMAKE_CURRENT_SOURCE_DIR}/compat/include")
+set(QT4COMPAT_FORCE_INCLUDE "-include" "${CMAKE_CURRENT_SOURCE_DIR}/compat/include/qt4compat.h")
+add_subdirectory(compat)
+
 add_subdirectory(lib)
 add_subdirectory(gui)
 add_subdirectory(cli)

@@ -1,0 +1,24 @@
+#ifndef QT4COMPAT_QRANDOMGENERATOR_H
+#define QT4COMPAT_QRANDOMGENERATOR_H
+
+// Qt4 backport of QRandomGenerator (Qt 5.10), global()->generate() subset.
+// Backed by OpenSSL RAND_bytes (already linked for QtNetwork SSL) so the
+// OAuth2 PKCE code-verifier keeps real entropy - Qt4's qrand() would not be
+// acceptable there.
+
+#include <QtGlobal>
+
+class QRandomGenerator
+{
+	public:
+		static QRandomGenerator *global();
+
+		quint32 generate();
+		quint64 generate64();
+		quint32 bounded(quint32 highest);  // [0, highest)
+
+	private:
+		QRandomGenerator() = default;
+};
+
+#endif // QT4COMPAT_QRANDOMGENERATOR_H

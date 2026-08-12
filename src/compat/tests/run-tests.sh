@@ -20,3 +20,17 @@ LDFLAGS="-L$QT4_LIBS -L$PCRE2_LIBS -Wl,-rpath,$QT4_LIBS"
 $CXX $CXXFLAGS "$HERE/qregularexpression4-test.cpp" "$HERE/../src/qregularexpression4.cpp" \
 	-lQtCore -lpcre2-16 $LDFLAGS -o "$OUT/qregularexpression4-test"
 "$OUT/qregularexpression4-test"
+
+$CXX $CXXFLAGS "$HERE/compat-misc-test.cpp" \
+	"$HERE/../src/qstandardpaths4.cpp" "$HERE/../src/qsavefile4.cpp" \
+	"$HERE/../src/qtimezone4.cpp" "$HERE/../src/qrandomgenerator4.cpp" \
+	-lQtCore -lQtGui -lcrypto $LDFLAGS -o "$OUT/compat-misc-test"
+"$OUT/compat-misc-test"
+
+# QKeySequenceEdit: compile+link check only (needs a display to run).
+# moc4 must be on PATH or in $QT4_BINS.
+QT4_BINS=${QT4_BINS:-"$QT4_PREFIX/bin"}
+"$QT4_BINS/moc" "$HERE/../include/qkeysequenceedit.h" -o "$OUT/moc_qkeysequenceedit.cpp"
+$CXX $CXXFLAGS -c "$HERE/../src/qkeysequenceedit4.cpp" -o "$OUT/qkeysequenceedit4.o"
+$CXX $CXXFLAGS -c "$OUT/moc_qkeysequenceedit.cpp" -o "$OUT/moc_qkeysequenceedit.o"
+echo "QKeySequenceEdit: compiles + mocs OK"

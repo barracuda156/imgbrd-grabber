@@ -1,0 +1,2 @@
+#include <QApplication>
+typedef QApplication QGuiApplication;

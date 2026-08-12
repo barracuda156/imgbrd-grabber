@@ -1,0 +1,3 @@
+#include <QtCore/qtconcurrentrun.h>
+#include <QtCore/qtconcurrentmap.h>
+#include <QtCore/qtconcurrentfilter.h>

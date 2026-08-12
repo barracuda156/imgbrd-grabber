@@ -1,0 +1,106 @@
+#ifndef QT4COMPAT_QURLQUERY_H
+#define QT4COMPAT_QURLQUERY_H
+
+// Qt4 backport of QUrlQuery (Qt 5.0). Header-only; covers the surface this
+// codebase uses: build-up via addQueryItem, parse-out via queryItemValue,
+// x-www-form-urlencoded serialization via query(), and hand-off to Qt4's
+// native QUrl::setQueryItems() through queryItems().
+
+#include <QList>
+#include <QPair>
+#include <QString>
+#include <QStringList>
+#include <QUrl>
+
+class QUrlQuery
+{
+	public:
+		QUrlQuery() = default;
+		explicit QUrlQuery(const QUrl &url)
+			: m_items(url.queryItems())
+		{}
+		explicit QUrlQuery(const QString &queryString)
+		{
+			setQuery(queryString);
+		}
+
+		bool isEmpty() const { return m_items.isEmpty(); }
+		void clear() { m_items.clear(); }
+
+		void setQuery(const QString &queryString)
+		{
+			m_items.clear();
+			const QStringList pairs = queryString.split(QLatin1Char('&'), QString::SkipEmptyParts);
+			for (const QString &pair : pairs) {
+				const int eq = pair.indexOf(QLatin1Char('='));
+				if (eq < 0) {
+					m_items.append(qMakePair(QUrl::fromPercentEncoding(pair.toLatin1()), QString()));
+				} else {
+					m_items.append(qMakePair(
+						QUrl::fromPercentEncoding(pair.left(eq).toLatin1()),
+						QUrl::fromPercentEncoding(pair.mid(eq + 1).toLatin1())
+					));
+				}
+			}
+		}
+
+		void addQueryItem(const QString &key, const QString &value)
+		{ m_items.append(qMakePair(key, value)); }
+
+		bool hasQueryItem(const QString &key) const
+		{
+			for (int i = 0; i < m_items.count(); ++i) {
+				if (m_items.at(i).first == key) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		QString queryItemValue(const QString &key) const
+		{
+			for (int i = 0; i < m_items.count(); ++i) {
+				if (m_items.at(i).first == key) {
+					return m_items.at(i).second;
+				}
+			}
+			return QString();
+		}
+
+		void removeQueryItem(const QString &key)
+		{
+			for (int i = 0; i < m_items.count(); ++i) {
+				if (m_items.at(i).first == key) {
+					m_items.removeAt(i);
+					return;
+				}
+			}
+		}
+
+		QList<QPair<QString, QString> > queryItems() const
+		{ return m_items; }
+
+		void setQueryItems(const QList<QPair<QString, QString> > &items)
+		{ m_items = items; }
+
+		// Fully-encoded serialization (the only formatting the call sites use)
+		QString query() const
+		{
+			QStringList parts;
+			for (int i = 0; i < m_items.count(); ++i) {
+				parts.append(
+					QString::fromLatin1(QUrl::toPercentEncoding(m_items.at(i).first))
+					+ QLatin1Char('=')
+					+ QString::fromLatin1(QUrl::toPercentEncoding(m_items.at(i).second))
+				);
+			}
+			return parts.join(QLatin1String("&"));
+		}
+
+		QString toString() const { return query(); }
+
+	private:
+		QList<QPair<QString, QString> > m_items;
+};
+
+#endif // QT4COMPAT_QURLQUERY_H

@@ -1,0 +1,84 @@
+#ifndef QT4COMPAT_QCOLLATOR_H
+#define QT4COMPAT_QCOLLATOR_H
+
+// Qt4 backport of QCollator (Qt 5.2), natural-sort subset: the one call site
+// (filename.cpp) only uses setNumericMode(true) + compare() to pick the
+// "highest" numbered file. Digit runs compare by numeric value, everything
+// else falls back to QString::compare with the configured case sensitivity.
+
+#include <QString>
+
+class QCollator
+{
+	public:
+		QCollator() : m_numericMode(false), m_caseSensitivity(Qt::CaseSensitive) {}
+
+		void setNumericMode(bool on) { m_numericMode = on; }
+		bool numericMode() const { return m_numericMode; }
+		void setCaseSensitivity(Qt::CaseSensitivity cs) { m_caseSensitivity = cs; }
+		Qt::CaseSensitivity caseSensitivity() const { return m_caseSensitivity; }
+
+		int compare(const QString &s1, const QString &s2) const
+		{
+			if (!m_numericMode) {
+				return QString::compare(s1, s2, m_caseSensitivity);
+			}
+
+			int i = 0;
+			int j = 0;
+			while (i < s1.length() && j < s2.length()) {
+				const QChar c1 = s1.at(i);
+				const QChar c2 = s2.at(j);
+
+				if (c1.isDigit() && c2.isDigit()) {
+					// Compare whole digit runs numerically (skip leading zeros,
+					// then longer run wins, then lexicographic on equal length)
+					int i2 = i;
+					int j2 = j;
+					while (i2 < s1.length() && s1.at(i2) == QLatin1Char('0')) { ++i2; }
+					while (j2 < s2.length() && s2.at(j2) == QLatin1Char('0')) { ++j2; }
+					int iEnd = i2;
+					int jEnd = j2;
+					while (iEnd < s1.length() && s1.at(iEnd).isDigit()) { ++iEnd; }
+					while (jEnd < s2.length() && s2.at(jEnd).isDigit()) { ++jEnd; }
+					const int len1 = iEnd - i2;
+					const int len2 = jEnd - j2;
+					if (len1 != len2) {
+						return len1 < len2 ? -1 : 1;
+					}
+					const int cmp = QString::compare(s1.mid(i2, len1), s2.mid(j2, len2));
+					if (cmp != 0) {
+						return cmp < 0 ? -1 : 1;
+					}
+					i = iEnd;
+					j = jEnd;
+					continue;
+				}
+
+				const QString a(c1);
+				const QString b(c2);
+				const int cmp = QString::compare(a, b, m_caseSensitivity);
+				if (cmp != 0) {
+					return cmp < 0 ? -1 : 1;
+				}
+				++i;
+				++j;
+			}
+			if (i < s1.length()) {
+				return 1;
+			}
+			if (j < s2.length()) {
+				return -1;
+			}
+			return 0;
+		}
+
+		bool operator()(const QString &s1, const QString &s2) const
+		{ return compare(s1, s2) < 0; }
+
+	private:
+		bool m_numericMode;
+		Qt::CaseSensitivity m_caseSensitivity;
+};
+
+#endif // QT4COMPAT_QCOLLATOR_H

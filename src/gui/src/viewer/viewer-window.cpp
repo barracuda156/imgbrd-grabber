@@ -12,7 +12,6 @@
 #include <QMouseEvent>
 #include <QMovie>
 #include <QPainter>
-#include <QScreen>
 #include <QScrollBar>
 #include <QShortcut>
 #include <QUrl>

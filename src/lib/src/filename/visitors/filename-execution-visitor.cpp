@@ -211,7 +211,7 @@ QString FilenameExecutionVisitor::variableToString(const QString &name, QDateTim
 		} else {
 			QTimeZone tz(timeZone.toLatin1());
 			if (tz.isValid()) {
-				val = val.toTimeZone(tz);
+				val = tz.convert(val); // Qt4: no QDateTime::toTimeZone; compat QTimeZone converts
 			} else {
 				log(QString("Unknown timeZone '%1'").arg(timeZone), Logger::Error);
 			}

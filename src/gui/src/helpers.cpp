@@ -105,7 +105,9 @@ QString baseStyle(const QSettings *settings)
 
 bool isDarkTheme(const QSettings *settings)
 {
-	const bool isDarkColorScheme = QGuiApplication::styleHints()->colorScheme() == Qt::ColorScheme::Dark;
+	// Qt4 has no system color-scheme query; assume light (a native dark-mode
+	// probe via AppleInterfaceStyle could slot in here later)
+	const bool isDarkColorScheme = false;
 	const bool supportsDarkTheme = baseStyle(settings) != QStringLiteral("windowsvista");
 	return supportsDarkTheme && isDarkColorScheme;
 }

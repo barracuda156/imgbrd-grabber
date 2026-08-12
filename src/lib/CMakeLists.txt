@@ -39,7 +39,8 @@ else()
 endif()
 
 add_library(${PROJECT_NAME} STATIC ${SOURCES})
-target_link_libraries(${PROJECT_NAME} ${QT_LIBRARIES} ${LIBS})
+target_compile_options(${PROJECT_NAME} PRIVATE ${QT4COMPAT_FORCE_INCLUDE})
+target_link_libraries(${PROJECT_NAME} qt4compat ${QT_LIBRARIES} ${LIBS})
 
 # Pre-compiled header
 if(USE_PCH)

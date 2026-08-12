@@ -1,0 +1,35 @@
+#ifndef QT4COMPAT_QTIMEZONE_H
+#define QT4COMPAT_QTIMEZONE_H
+
+// Reduced Qt4 stand-in for QTimeZone (Qt 5.2). Qt4 has no IANA timezone
+// database, so this supports exactly what the two call sites need:
+//  - "UTC" and fixed offsets ("UTC+9", "UTC-04:00", "+0900", "Z")
+//  - convert(): the QDateTime::toTimeZone() replacement
+// Real IANA names ("Asia/Tokyo") come out isValid()==false and the call site
+// (filename-execution-visitor.cpp) logs its existing "Unknown timeZone"
+// error - a documented feature reduction of the Qt4 build, not silent
+// breakage.
+
+#include <QByteArray>
+#include <QDateTime>
+
+class QTimeZone
+{
+	public:
+		QTimeZone() : m_valid(false), m_offsetSeconds(0) {}
+		explicit QTimeZone(const QByteArray &ianaId);
+		explicit QTimeZone(int offsetSeconds) : m_valid(true), m_offsetSeconds(offsetSeconds) {}
+
+		bool isValid() const { return m_valid; }
+		int offsetSeconds() const { return m_offsetSeconds; }
+
+		// Replacement for 'dt.toTimeZone(tz)': same instant, expressed with
+		// this zone's fixed offset
+		QDateTime convert(const QDateTime &dt) const;
+
+	private:
+		bool m_valid;
+		int m_offsetSeconds;
+};
+
+#endif // QT4COMPAT_QTIMEZONE_H

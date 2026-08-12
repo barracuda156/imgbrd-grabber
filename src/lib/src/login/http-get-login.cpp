@@ -13,7 +13,7 @@ HttpGetLogin::HttpGetLogin(HttpAuth *auth, Site *site, NetworkManager *manager, 
 NetworkReply *HttpGetLogin::getReply(const QUrl &url, const QUrlQuery &query) const
 {
 	QUrl fixedUrl = url;
-	fixedUrl.setQuery(query);
+	fixedUrl.setQueryItems(query.queryItems()); // Qt4: no QUrl::setQuery(QUrlQuery)
 	QNetworkRequest request(fixedUrl);
 
 	for (auto it = m_auth->headers().constBegin(); it != m_auth->headers().constEnd(); ++it) {
