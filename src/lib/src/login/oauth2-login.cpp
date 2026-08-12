@@ -490,7 +490,7 @@ bool OAuth2Login::readResponse(NetworkReply *reply)
 
 	if (!m_accessTokenExpiration.isNull()) {
 		const int expiresSecond = QDateTime::currentDateTime().secsTo(m_accessTokenExpiration);
-		QTimer::singleShot((expiresSecond / 2) * 1000, this, SIGNAL(basicRefresh()));
+		QTimer::singleShot((expiresSecond / 2) * 1000, this, SLOT(basicRefresh()));
 		log(QStringLiteral("[%1] Token will expire at '%2'").arg(m_site->url(), m_accessTokenExpiration.toString("yyyy-MM-dd HH:mm:ss")), Logger::Debug);
 		m_settings->setValue("auth/accessTokenExpiration", m_accessTokenExpiration);
 	} else {
