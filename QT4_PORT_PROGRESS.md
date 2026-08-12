@@ -96,3 +96,19 @@ All four failures trace back to exactly **three root causes**, isolated by bisec
 - The Date.parse shim (cause #1) is **not** written yet — that's WP2.4's job (`buildJsEngine()`'s polyfill preamble), not this WP's.
 - **Not yet confirmed on PPC or the maintainer's x86 Qt4 build** — only run here on Linux x86_64. Nothing in these findings is endianness-sensitive (pure parser/JSON/Date semantics), so it should reproduce identically, but that's an assumption pending an actual run. The harness has zero non-Qt dependencies (`$QT4_PREFIX/bin/qmake qt4-spike.pro && make`), so this should be a quick confirmation.
 - Fixture data (`fixtures/*.json`) is committed and dated in the README — will drift from what the live APIs return over time; that's fine for this harness's purpose (structural JS behavior, not data freshness) but don't mistake it for a live-site check (that's WP5.3).
+
+---
+
+## 2026-08-12 — WP0 verdicts (Fable-tier) + maintainer go-ahead
+
+**Status:** verdicts issued; WP1+ unblocked.
+
+**WP0.1 verdict — moc risk closed, estimate holds.** 131/131 Q_OBJECT headers pass moc 4.8.7 with zero stderr; spot-checks (non-trivial output, `override`-bearing signal/slot declarations tolerated, no `enum class`, no templated Q_OBJECT, no in-class lambdas in the swept population) rule out a silent false pass. No mitigation policy is needed — there is nothing to mitigate. The "unquantified risk" line item in `QT4_PORT_ANALYSIS.md` is now quantified at zero; the 7–10 week (GUI) / 4–5 week (CLI) estimates stand without a moc surcharge.
+
+**WP0.2 verdict — QtScript accepted; QuickJS fallback (WP2.5) will not be built.** The failure profile is exactly the "known cheap fixes" bucket: JSON round-trip, enumeration, `defineProperty`, getters, and error-object introspection all work on the r60726 JSC snapshot; the two reserved-word syntax gaps were mechanical source fixes (landed, reviewed below); `Date.parse` ISO gap gets the anticipated preamble shim in WP2.4. Nothing structural. WP2.4 proceeds on the QtScript backend.
+
+**Fable-review of `dc9f837d` (reserved-word fixes) — pass.** Re-ran `src/e2e/qt4-spike/reserved-word-sweep.sh` this session: both censuses empty. The `types.d.ts:534` exclusion is correct — `case:` there is a `PropertySignature` inside `interface ITagFormat`, erased at compile time, never present in emitted JS. Standing note for future site additions: re-run the sweep script whenever `src/sites/**/*.ts` changes; consider wiring it into `npm test` later (not done now to keep diffs minimal).
+
+**Maintainer direction (2026-08-12):** first target is a MacPorts build on 10.15 (cmake + qt4 PortGroups, Portfile modeled on macos-powerpc's converseen). Deliverable from this side: a patch series on top of `master` plus non-standard configure args. **No local Qt4 builds in this environment** — all build/run verification happens on the maintainer's machines. Consequence: WP acceptance criteria that require compiling/running against Qt4 are re-scoped to "statically complete, pending maintainer build"; the first maintainer build log stands in for WP1.1's error census.
+
+**WP0.3 (lexbor BE) / WP0.4 (TLS+CA):** remain open, maintainer-hardware-bound, non-gating until WP3.6. The 10.15 build exercises WP0.4's x86_64 path implicitly.
