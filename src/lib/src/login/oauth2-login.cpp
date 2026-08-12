@@ -1,25 +1,21 @@
 #include "login/oauth2-login.h"
+#include <openssl/evp.h>
 #include <QByteArray>
-#include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDataStream>
 #include <QDesktopServices>
-#include <QDir>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QOAuth2AuthorizationCodeFlow>
-#include <QOAuthHttpServerReplyHandler>
+#include <QJsonParseError>
 #include <QRandomGenerator>
-#include <QUrlQuery>
+#include <QUrl>
 #include "auth/oauth2-auth.h"
 #include "logger.h"
-#include "login/site-network-access-manager.h"
+#include "login/oauth-callback-server.h"
 #include "mixed-settings.h"
 #include "models/site.h"
 #include "network/network-manager.h"
 #include "network/network-reply.h"
-#ifdef Q_OS_WIN
-	#include "windows-url-protocol.h"
-#endif
 
 
 OAuth2Login::OAuth2Login(OAuth2Auth *auth, Site *site, NetworkManager *manager, MixedSettings *settings)
@@ -39,9 +35,11 @@ bool OAuth2Login::isTestable() const
 
 QString toUrlBase64(const QByteArray &data)
 {
-	static const QRegularExpression rxInvalidB64("=+$");
 	QString ret = data.toBase64();
-	ret.replace('+', '-').replace('/', '_').remove(rxInvalidB64);
+	ret.replace('+', '-').replace('/', '_');
+	while (ret.endsWith('=')) {
+		ret.chop(1);
+	}
 	return ret;
 }
 
@@ -119,7 +117,7 @@ void OAuth2Login::postRequest(QList<QStrP> body, QMap<QString, QByteArray> heade
 	// Scopes
 	const QStringList scopes = m_auth->scopes();
 	if (!scopes.isEmpty()) {
-		body << QStrP("scope", scopes.join(' '));
+		body << QStrP("scope", scopes.join(" "));
 	}
 
 	// Build headers
@@ -141,11 +139,30 @@ void OAuth2Login::postRequest(QList<QStrP> body, QMap<QString, QByteArray> heade
 	connect(m_tokenReply, SIGNAL(finished()), this, SLOT(loginFinished()));
 }
 
+// Qt4's QCryptographicHash stops at SHA-1; OpenSSL is already a hard dependency of this build
+static QByteArray sha256(const QByteArray &data)
+{
+	unsigned char digest[EVP_MAX_MD_SIZE];
+	unsigned int length = 0;
+	EVP_Digest(data.constData(), static_cast<size_t>(data.length()), digest, &length, EVP_sha256(), nullptr);
+	return QByteArray(reinterpret_cast<const char *>(digest), static_cast<int>(length));
+}
+
+// Base64 of n rounds of 4 random bytes
+static QString randomUrlBase64(int rounds)
+{
+	QByteArray bytes;
+	QDataStream stream(&bytes, QIODevice::WriteOnly);
+	for (int i = 0; i < rounds; ++i) {
+		stream << QRandomGenerator::global()->generate();
+	}
+	return toUrlBase64(bytes);
+}
+
 // https://www.oauth.com/oauth2-servers/access-tokens/authorization-code-request/
 void OAuth2Login::loginAuthorizationCode()
 {
 	const QString consumerKey = m_settings->value("auth/consumerKey").toString();
-	const QString consumerSecret = m_settings->value("auth/consumerSecret").toString();
 
 	if (consumerKey.isEmpty()) {
 		log(QStringLiteral("[%1] You need a client ID to go through the OAuth authorization code flow").arg(m_site->url()), Logger::Warning);
@@ -153,118 +170,108 @@ void OAuth2Login::loginAuthorizationCode()
 		return;
 	}
 
+	// The Windows-only custom URL protocol handler was dropped along with the Windows build (WP1.0)
 	const QString urlProtocol = m_auth->urlProtocol();
 	if (!urlProtocol.isEmpty()) {
-		#ifdef Q_OS_WIN
-			if (protocolExists(urlProtocol)) {
-				protocolUninstall(urlProtocol);
-			}
-			protocolInstall(urlProtocol, QStringLiteral(R"("%1" --url-protocol "%2")").arg(QDir::toNativeSeparators(qApp->applicationFilePath()), "%1"));
-		#else
-			log(QStringLiteral("[%1] This OAuth 2 login requires a custom URL protocol, which is only supported on Windows").arg(m_site->url()), Logger::Error);
-		#endif
+		log(QStringLiteral("[%1] This OAuth 2 login requires a custom URL protocol, which is only supported on Windows").arg(m_site->url()), Logger::Error);
 	}
 
-	auto *manager = new SiteNetworkAccessManager(m_site, this);
-	auto *flow = new QOAuth2AuthorizationCodeFlow(manager, this);
-	flow->setClientIdentifier(consumerKey);
-	flow->setClientIdentifierSharedKey(consumerSecret);
-	flow->setAuthorizationUrl(m_site->fixUrl(m_auth->authorizationUrl()));
-	flow->setAccessTokenUrl(m_site->fixUrl(m_auth->tokenUrl()));
-
-	const QStringList scopes = m_auth->scopes();
-	if (!scopes.isEmpty()) {
-		flow->setScope(scopes.join(' '));
+	// Start a local server to receive the browser redirect
+	if (m_callbackServer == nullptr) {
+		m_callbackServer = new OAuthCallbackServer(58923, QString(), this);
+		connect(m_callbackServer, SIGNAL(callbackReceived(QVariantMap)), this, SLOT(authorizationCallbackReceived(QVariantMap)));
 	}
 
-	auto *replyHandler = new QOAuthHttpServerReplyHandler(58923, this);
-	flow->setReplyHandler(replyHandler);
-
-	// Ensure the response handler HTTP server could be started properly
-	if (!replyHandler->isListening()) {
+	// Ensure the local HTTP server could be started properly
+	if (!m_callbackServer->isListening()) {
 		log(QStringLiteral("[%1] OAuth2 HTTP handler not started").arg(m_site->url()), Logger::Error);
 		emit loggedIn(Result::Failure);
 
-		flow->deleteLater();
-		manager->deleteLater();
-		replyHandler->deleteLater();
+		m_callbackServer->deleteLater();
+		m_callbackServer = nullptr;
 		return;
 	}
-	log(QStringLiteral("[%1] OAuth2 HTTP handler listening on port %2").arg(m_site->url(), QString::number(replyHandler->port())), Logger::Info);
-
-	// Detect when the connection succeeded
-	QObject::connect(flow, &QOAuth2AuthorizationCodeFlow::statusChanged, [=](QAbstractOAuth::Status status) {
-		if (status == QAbstractOAuth::Status::Granted) {
-			#ifdef Q_OS_WIN
-				if (!urlProtocol.isEmpty()) {
-					protocolUninstall(urlProtocol);
-				}
-			#endif
-
-			m_accessToken = flow->token();
-			m_refreshToken = flow->refreshToken();
-			m_accessTokenExpiration = flow->expirationAt();
-			m_refreshTokenExpiration = QDateTime();
-			m_settings->setValue("auth/accessToken", m_accessToken);
-			m_settings->setValue("auth/refreshToken", m_refreshToken);
-			m_settings->setValue("auth/accessTokenExpiration", m_accessTokenExpiration);
-			m_settings->remove("auth/refreshTokenExpiration");
-
-			emit loggedIn(Result::Success);
-
-			flow->deleteLater();
-			manager->deleteLater();
-			replyHandler->deleteLater();
-		}
-	});
+	log(QStringLiteral("[%1] OAuth2 HTTP handler listening on port %2").arg(m_site->url(), QString::number(m_callbackServer->serverPort())), Logger::Info);
+	m_redirectUri = m_callbackServer->callbackUrl();
 
 	// Generate a base64 from 32 random bytes
-	QByteArray byteVerifier;
-	QDataStream stream(&byteVerifier, QIODevice::WriteOnly);
-	for (int i = 0; i < 8; ++i) {
-		stream << QRandomGenerator::global()->generate();
+	m_codeVerifier = randomUrlBase64(8);
+
+	// Build the authorization request
+	QUrl authUrl = m_site->fixUrl(m_auth->authorizationUrl());
+	authUrl.addQueryItem("response_type", "code");
+	authUrl.addQueryItem("client_id", consumerKey);
+	authUrl.addQueryItem("redirect_uri", m_redirectUri);
+	const QStringList scopes = m_auth->scopes();
+	if (!scopes.isEmpty()) {
+		authUrl.addQueryItem("scope", scopes.join(" "));
 	}
-	const QString codeVerifier = toUrlBase64(byteVerifier);
+	authUrl.addQueryItem("state", randomUrlBase64(2));
 
 	// PKCE challenge
 	if (m_auth->authType() == "pkce") {
-		flow->setModifyParametersFunction([=](QAbstractOAuth::Stage stage, QMultiMap<QString, QVariant> *parameters) {
-			if (stage == QAbstractOAuth::Stage::RequestingAuthorization) {
-				const QString codeChallenge = toUrlBase64(QCryptographicHash::hash(codeVerifier.toLatin1(), QCryptographicHash::Sha256));
+		authUrl.addQueryItem("code_challenge", toUrlBase64(sha256(m_codeVerifier.toLatin1())));
+		authUrl.addQueryItem("code_challenge_method", "S256");
 
-				parameters->insert("code_challenge", codeChallenge);
-				parameters->insert("code_challenge_method", "S256");
-
-				// TODO(Bionus): do this correctly in the JS file
-				parameters->insert("client", "pixiv-android");
-			}
-			if (stage == QAbstractOAuth::Stage::RequestingAccessToken) {
-				parameters->insert("code_verifier", codeVerifier);
-				parameters->insert("include_policy", true);
-
-				const QString redirectUrl = m_auth->redirectUrl();
-				if (!redirectUrl.isEmpty()) {
-					parameters->insert("redirect_uri", m_site->fixUrl(redirectUrl).toString(QUrl::FullyEncoded));
-				}
-			}
-		});
+		// TODO(Bionus): do this correctly in the JS file
+		authUrl.addQueryItem("client", "pixiv-android");
 	}
 
-	// Open browser when necessary
-	connect(flow, &QOAuth2AuthorizationCodeFlow::authorizeWithBrowser, [=](const QUrl &url) {
-		log(QStringLiteral("[%1] Login with OAuth2 via browser `%2`").arg(m_site->url(), url.toString()), Logger::Info);
+	log(QStringLiteral("[%1] Login with OAuth2 via browser `%2`").arg(m_site->url(), authUrl.toString()), Logger::Info);
+	QDesktopServices::openUrl(authUrl);
+}
 
-		// Override OAuth 2 "state" security for sites that don't support it
-		disconnect(replyHandler, &QAbstractOAuthReplyHandler::callbackReceived, flow, &QOAuth2AuthorizationCodeFlow::authorizationCallbackReceived);
-		connect(replyHandler, &QAbstractOAuthReplyHandler::callbackReceived, [=](QVariantMap values) {
-			values.insert("state", QUrlQuery(url).queryItemValue("state"));
-			flow->authorizationCallbackReceived(values);
-		});
+void OAuth2Login::authorizationCallbackReceived(const QVariantMap &values)
+{
+	if (m_callbackServer == nullptr) {
+		return;
+	}
+	m_callbackServer->close();
+	m_callbackServer->deleteLater();
+	m_callbackServer = nullptr;
 
-		QDesktopServices::openUrl(url);
-	});
+	// The "state" parameter is deliberately not checked - some sites don't support it and drop it on the way back
+	const QString code = values.value("code").toString();
+	if (code.isEmpty()) {
+		log(QStringLiteral("[%1] OAuth2 callback did not contain an authorization code: %2").arg(m_site->url(), values.value("error").toString()), Logger::Warning);
+		emit loggedIn(Result::Failure);
+		return;
+	}
 
-	flow->grant();
+	// Exchange the authorization code for an access token
+	const QString consumerKey = m_settings->value("auth/consumerKey").toString();
+	const QString consumerSecret = m_settings->value("auth/consumerSecret").toString();
+
+	QString redirectUri = m_redirectUri;
+	QList<QStrP> body;
+	body << QStrP("grant_type", "authorization_code");
+	body << QStrP("code", code);
+	body << QStrP("client_id", consumerKey);
+	if (!consumerSecret.isEmpty()) {
+		body << QStrP("client_secret", consumerSecret);
+	}
+	if (m_auth->authType() == "pkce") {
+		body << QStrP("code_verifier", m_codeVerifier);
+		body << QStrP("include_policy", "true");
+
+		const QString redirectUrl = m_auth->redirectUrl();
+		if (!redirectUrl.isEmpty()) {
+			redirectUri = QString::fromUtf8(m_site->fixUrl(redirectUrl).toEncoded());
+		}
+	}
+	body << QStrP("redirect_uri", redirectUri);
+
+	QNetworkRequest request(m_site->fixUrl(m_auth->tokenUrl()));
+	m_site->setRequestHeaders(request);
+	request.setHeader(QNetworkRequest::ContentTypeHeader, "application/x-www-form-urlencoded;charset=UTF-8");
+
+	QString bodyStr;
+	for (const QStrP &pair : body) {
+		bodyStr += (!bodyStr.isEmpty() ? "&" : "") + pair.first + "=" + QUrl::toPercentEncoding(pair.second);
+	}
+
+	m_tokenReply = m_manager->post(request, bodyStr.toUtf8());
+	connect(m_tokenReply, SIGNAL(finished()), this, SLOT(loginFinished()));
 }
 
 void OAuth2Login::login()
@@ -425,7 +432,7 @@ QDateTime extractJwtExpiration(const QString &jwt)
 	const QJsonObject jsonPayload = jsonPayloadDoc.object();
 	const QJsonValue jsonExp = jsonPayload.value("exp");
 	if (!jsonExp.isUndefined()) {
-		QDateTime exp = QDateTime::fromSecsSinceEpoch(jsonExp.toInt(), Qt::UTC);
+		QDateTime exp = QDateTime::fromTime_t(jsonExp.toInt()).toUTC();
 		if (exp.isValid()) {
 			return exp;
 		}

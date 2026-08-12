@@ -5,6 +5,7 @@
 #include <QList>
 #include <QMap>
 #include <QString>
+#include <QVariant>
 #include "login/login.h"
 
 using QStrP = QPair<QString, QString>;
@@ -14,6 +15,7 @@ class MixedSettings;
 class NetworkManager;
 class NetworkReply;
 class OAuth2Auth;
+class OAuthCallbackServer;
 class QNetworkRequest;
 class Site;
 
@@ -33,6 +35,7 @@ class OAuth2Login : public Login
 		void loginFinished();
 		void refreshFinished();
 		void basicRefresh();
+		void authorizationCallbackReceived(const QVariantMap &values);
 
 	protected:
 		void refresh(bool login = false);
@@ -50,6 +53,9 @@ class OAuth2Login : public Login
 		MixedSettings *m_settings;
 		NetworkReply *m_tokenReply = nullptr;
 		NetworkReply *m_refreshReply = nullptr;
+		OAuthCallbackServer *m_callbackServer = nullptr;
+		QString m_codeVerifier;
+		QString m_redirectUri;
 		QString m_accessToken;
 		QString m_refreshToken;
 		QDateTime m_accessTokenExpiration;

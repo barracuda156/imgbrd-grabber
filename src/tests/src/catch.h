@@ -41,7 +41,8 @@ namespace Catch
 	{
 		static std::string convert(QUrl const &value)
 		{
-			return value.toDisplayString().toStdString();
+			// Qt4 has no toDisplayString(); toString() is equivalent minus password scrubbing, fine for assertion output
+			return value.toString().toStdString();
 		}
 	};
 
