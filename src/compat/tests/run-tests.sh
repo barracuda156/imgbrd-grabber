@@ -27,6 +27,11 @@ $CXX $CXXFLAGS "$HERE/compat-misc-test.cpp" \
 	-lQtCore -lQtGui -lcrypto $LDFLAGS -o "$OUT/compat-misc-test"
 "$OUT/compat-misc-test"
 
+REPO_ROOT=${REPO_ROOT:-"$HERE/../../.."}
+$CXX $CXXFLAGS "$HERE/qjsengine4-test.cpp" "$HERE/../src/qjsengine4.cpp" \
+	-lQtCore -lQtScript $LDFLAGS -o "$OUT/qjsengine4-test"
+"$OUT/qjsengine4-test" "$REPO_ROOT"
+
 # QKeySequenceEdit: compile+link check only (needs a display to run).
 # moc4 must be on PATH or in $QT4_BINS.
 QT4_BINS=${QT4_BINS:-"$QT4_PREFIX/bin"}
