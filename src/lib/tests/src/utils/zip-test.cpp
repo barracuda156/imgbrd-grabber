@@ -12,10 +12,10 @@ TEST_CASE("Zip")
 	SECTION("Create zip and unzip")
 	{
 		const QString filePath = "tests/resources/test.zip";
-		const QHash<QString, QString> files = {
+		const QHash<QString, QString> files = q4Hash<QString, QString>({
 			{ "tests/resources/image_1x1.png", "1x1.png" },
 			{ "tests/resources/image_200x200.png", "200x200.png" },
-		};
+		});
 
 		// Create ZIP
 		REQUIRE(createZip(filePath, files));

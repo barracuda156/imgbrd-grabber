@@ -854,22 +854,20 @@ TEST_CASE("Filename")
 	{
 		QMap<QString, Token> tokens;
 
-		tokens =
-		{
+		tokens = q4Map<QString, Token>({
 			{ "md5", Token("", "") },
 			{ "filesize", Token(0, 0) },
 			{ "id", Token(0, 0) },
-		};
+		});
 		REQUIRE(Filename("%md5%.%ext%").needTemporaryFile(tokens));
 		REQUIRE(Filename("%id% (%filesize%).%ext%").needTemporaryFile(tokens));
 		REQUIRE(!Filename("%id%.%ext%").needTemporaryFile(tokens));
 
-		tokens =
-		{
+		tokens = q4Map<QString, Token>({
 			{ "md5", Token("1bc29b36f623ba82aaf6724fd3b16718", "") },
 			{ "filesize", Token(123, 0) },
 			{ "id", Token(456, 0) },
-		};
+		});
 		REQUIRE(!Filename("%md5%.%ext%").needTemporaryFile(tokens));
 		REQUIRE(!Filename("%id% (%filesize%).%ext%").needTemporaryFile(tokens));
 		REQUIRE(!Filename("%id%.%ext%").needTemporaryFile(tokens));

@@ -2,6 +2,7 @@
 #include <QNetworkRequest>
 #include <QUrl>
 #include "catch.h"
+#include "functor-slot.h"
 #include "network/network-manager.h"
 #include "network/network-reply.h"
 #include "functions.h"
@@ -27,12 +28,12 @@ TEST_CASE("NetworkManager", "[.][network]")
 		NetworkReply *reply = manager.get(request);
 
 		bool received = false;
-		QObject::connect(reply, &NetworkReply::finished, [&]() {
+		connectFunctor(reply, SIGNAL(finished()), reply, [&]() {
 			received = true;
 		});
 
 		QEventLoop loop;
-		QTimer::singleShot(2000, &loop, &QEventLoop::quit);
+		QTimer::singleShot(2000, &loop, SLOT(quit()));
 		loop.exec();
 
 		REQUIRE(received);
@@ -56,15 +57,15 @@ TEST_CASE("NetworkManager", "[.][network]")
 		NetworkReply *reply = manager.get(request);
 
 		bool received = false;
-		QObject::connect(reply, &NetworkReply::finished, [&]() {
+		connectFunctor(reply, SIGNAL(finished()), reply, [&]() {
 			received = true;
 		});
-		QTimer::singleShot(100, [&]() {
+		singleShotFunctor(100, reply, [&]() {
 			reply->abort();
 		});
 
 		QEventLoop loop;
-		QTimer::singleShot(2000, &loop, &QEventLoop::quit);
+		QTimer::singleShot(2000, &loop, SLOT(quit()));
 		loop.exec();
 
 		REQUIRE(received);
@@ -93,15 +94,15 @@ TEST_CASE("NetworkManager", "[.][network]")
 		NetworkReply *reply = manager.get(request);
 
 		bool received = false;
-		QObject::connect(reply, &NetworkReply::finished, [&]() {
+		connectFunctor(reply, SIGNAL(finished()), reply, [&]() {
 			received = true;
 		});
-		QTimer::singleShot(100, [&]() {
+		singleShotFunctor(100, reply, [&]() {
 			reply->abort();
 		});
 
 		QEventLoop loop;
-		QTimer::singleShot(5000, &loop, &QEventLoop::quit);
+		QTimer::singleShot(5000, &loop, SLOT(quit()));
 		loop.exec();
 
 		REQUIRE(received);

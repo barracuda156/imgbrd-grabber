@@ -4,6 +4,7 @@
 #include <QSignalSpy>
 #include <QTimer>
 #include "custom-network-access-manager.h"
+#include "functor-slot.h"
 #include "models/profile.h"
 #include "models/site.h"
 #include "models/source.h"
@@ -151,12 +152,9 @@ TEST_CASE("Site")
 
 		// Wait for login
 		QSignalSpy spy(site, SIGNAL(loggedIn(Site*, Site::LoginResult)));
-		QTimer *timer = new QTimer();
-		timer->setSingleShot(true);
-		QObject::connect(timer, &QTimer::timeout, [=]() {
+		singleShotFunctor(0, site, [=]() {
 			site->login(true);
 		});
-		timer->start(0);
 		REQUIRE(spy.wait());
 
 		// Get result
@@ -164,8 +162,6 @@ TEST_CASE("Site")
 		Site::LoginResult result = arguments.at(1).value<Site::LoginResult>();
 
 		REQUIRE(result == Site::LoginResult::Error);
-
-		delete timer;
 	}
 
 	SECTION("LoginPost")
@@ -183,12 +179,9 @@ TEST_CASE("Site")
 
 		// Wait for login
 		QSignalSpy spy(site, SIGNAL(loggedIn(Site*, Site::LoginResult)));
-		QTimer *timer = new QTimer();
-		timer->setSingleShot(true);
-		QObject::connect(timer, &QTimer::timeout, [=]() {
+		singleShotFunctor(0, site, [=]() {
 			site->login(true);
 		});
-		timer->start(0);
 		REQUIRE(spy.wait());
 
 		// Get result
@@ -196,7 +189,5 @@ TEST_CASE("Site")
 		Site::LoginResult result = arguments.at(1).value<Site::LoginResult>();
 
 		REQUIRE(result == Site::LoginResult::Error);
-
-		delete timer;
 	}
 }

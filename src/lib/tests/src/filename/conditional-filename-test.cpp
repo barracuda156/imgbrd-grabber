@@ -25,7 +25,7 @@ TEST_CASE("ConditionalFilename")
 	{
 		ConditionalFilename filename("%test%", "yes", "/");
 
-		REQUIRE(!filename.matches({{ "test", Token("") }}, nullptr));
-		REQUIRE(filename.matches({{ "test", Token("yes") }}, nullptr));
+		REQUIRE(!filename.matches(q4Map<QString, Token>({{ "test", Token("") }}), nullptr));
+		REQUIRE(filename.matches(q4Map<QString, Token>({{ "test", Token("yes") }}), nullptr));
 	}
 }

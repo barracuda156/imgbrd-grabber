@@ -1,27 +1,8 @@
 #include "qtemporarydir4.h"
+#include "qt4dirutils.h"
 #include <stdlib.h> // mkdtemp is POSIX, not std C - not guaranteed via <cstdlib>
 #include <QDir>
 #include <QFile>
-#include <QFileInfo>
-
-
-namespace {
-	// QDir::removeRecursively is itself Qt 5.0
-	bool removeRecursively(const QString &path)
-	{
-		bool ok = true;
-		const QFileInfoList entries = QDir(path).entryInfoList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot);
-		for (int i = 0; i < entries.count(); ++i) {
-			const QFileInfo &info = entries.at(i);
-			if (info.isDir() && !info.isSymLink()) {
-				ok = removeRecursively(info.absoluteFilePath()) && ok;
-			} else {
-				ok = QFile::remove(info.absoluteFilePath()) && ok;
-			}
-		}
-		return QDir().rmdir(path) && ok;
-	}
-}
 
 
 QTemporaryDir::QTemporaryDir()
@@ -88,5 +69,5 @@ bool QTemporaryDir::remove()
 	if (!isValid()) {
 		return false;
 	}
-	return removeRecursively(m_path);
+	return q4RemoveDirRecursively(QDir(m_path));
 }

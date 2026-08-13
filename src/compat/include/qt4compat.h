@@ -8,8 +8,10 @@
 
 #ifdef __cplusplus
 
+#include <QHash>
 #include <QMap>
 #include <QString>
+#include <QStringList>
 #include <QTextStream>
 #include <QUrl>
 #include <cstddef>
@@ -99,6 +101,68 @@ QMap<K, V> q4Map(std::initializer_list<std::pair<K, V>> list)
 		map.insert(p.first, p.second);
 	}
 	return map;
+}
+
+// Same gap, QHash<K, V> (Qt 5.1 there too):
+//   static const QHash<K, V> m = q4Hash<K, V>({{ key, value }, ...});
+template <typename K, typename V>
+QHash<K, V> q4Hash(std::initializer_list<std::pair<K, V>> list)
+{
+	QHash<K, V> hash;
+	for (const auto &p : list) {
+		hash.insert(p.first, p.second);
+	}
+	return hash;
+}
+
+// QProcess::splitCommand (Qt 5.15), double-quote-only shell splitting (three
+// consecutive quotes = a literal quote). A free function, not a QProcess
+// member: QProcess is used throughout real production code (functions.cpp,
+// exiftool, ffmpeg, image-magick, commands.cpp), so shimming the class itself
+// like the isolated single-purpose shims here (QScreen, QSignalSpy) risks
+// corrupting other Qt4 headers' view of QProcess in the same translation
+// unit - confirmed the hard way with an equivalent QDir attempt that broke
+// QFileInfo::dir()'s return type. Used only by functions-test.cpp's
+// cross-check against the project's own splitCommand() (which additionally
+// supports single quotes and backslash escapes - a separate implementation
+// on purpose, not something this should reuse). Ported from Qt5's own
+// algorithm (qtbase, BSD/LGPL).
+inline QStringList q4SplitCommand(const QString &command)
+{
+	QStringList args;
+	QString tmp;
+	int quoteCount = 0;
+	bool inQuote = false;
+
+	for (int i = 0; i < command.size(); ++i) {
+		if (command.at(i) == QLatin1Char('"')) {
+			++quoteCount;
+			if (quoteCount == 3) {
+				quoteCount = 0;
+				tmp += command.at(i);
+			}
+			continue;
+		}
+		if (quoteCount) {
+			if (quoteCount == 1) {
+				inQuote = !inQuote;
+			}
+			quoteCount = 0;
+		}
+		if (!inQuote && command.at(i).isSpace()) {
+			if (!tmp.isEmpty()) {
+				args += tmp;
+				tmp.clear();
+			}
+		} else {
+			tmp += command.at(i);
+		}
+	}
+	if (!tmp.isEmpty()) {
+		args += tmp;
+	}
+
+	return args;
 }
 
 // qlogging.h (Qt 5.0): QMessageLogContext and qInstallMessageHandler, bridged

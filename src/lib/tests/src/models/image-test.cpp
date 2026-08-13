@@ -205,7 +205,7 @@ TEST_CASE("Image")
 		REQUIRE(spy.wait());
 
 		// Compare result
-		REQUIRE(img->url().fileName() == QString("__kousaka_tamaki_to_heart_2_drawn_by_date_senpen__0cc748f006b9636f0c268250ea157995.jpg"));
+		REQUIRE(urlFileName(img->url()) == QString("__kousaka_tamaki_to_heart_2_drawn_by_date_senpen__0cc748f006b9636f0c268250ea157995.jpg"));
 	}
 
 	SECTION("preSave")

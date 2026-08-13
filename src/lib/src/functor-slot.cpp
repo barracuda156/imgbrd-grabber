@@ -94,6 +94,18 @@ class FunctorSlotVariantMap : public QObject
 		std::function<void(const QVariantMap &)> m_fn;
 };
 
+class FunctorSlotVariant : public QObject
+{
+	Q_OBJECT
+	public:
+		FunctorSlotVariant(QObject *parent, std::function<void(const QVariant &)> fn)
+			: QObject(parent), m_fn(std::move(fn)) {}
+	public slots:
+		void invoke(const QVariant &value) { m_fn(value); }
+	private:
+		std::function<void(const QVariant &)> m_fn;
+};
+
 class FunctorSlotLoadTags : public QObject
 {
 	Q_OBJECT
@@ -189,6 +201,13 @@ QObject *connectFunctorVariantMap(QObject *sender, const char *signal, QObject *
 {
 	auto *slot = new FunctorSlotVariantMap(context, std::move(fn));
 	QObject::connect(sender, signal, slot, SLOT(invoke(QVariantMap)));
+	return slot;
+}
+
+QObject *connectFunctorVariant(QObject *sender, const char *signal, QObject *context, std::function<void(const QVariant &)> fn)
+{
+	auto *slot = new FunctorSlotVariant(context, std::move(fn));
+	QObject::connect(sender, signal, slot, SLOT(invoke(QVariant)));
 	return slot;
 }
 

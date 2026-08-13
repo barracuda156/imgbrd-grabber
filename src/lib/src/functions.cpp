@@ -1023,6 +1023,37 @@ QString parseGithubLinks(QString str)
 
 
 /**
+ * Qt6 changed QFont::Weight from a 0-99 scale (Qt4/5, still what this
+ * codebase runs against under the Qt4 port) to the CSS-compatible 1-1000
+ * scale font.weight() returns directly on Qt6. Piecewise-linear over Qt4's 5
+ * named anchors (qfont.h: Light=25, Normal=50, DemiBold=63, Bold=75,
+ * Black=87) mapped to their CSS equivalents, clamped at the ends - there's
+ * no single exact table since Qt4's scale isn't evenly spaced, but this
+ * keeps the anchor points (in particular Normal->400) exact.
+ */
+static int q4FontWeightToCss(int weight)
+{
+	static const int qt4[] = { 0, 25, 50, 63, 75, 87, 99 };
+	static const int css[] = { 100, 300, 400, 600, 700, 900, 1000 };
+	constexpr int count = sizeof(qt4) / sizeof(qt4[0]);
+
+	if (weight <= qt4[0]) {
+		return css[0];
+	}
+	if (weight >= qt4[count - 1]) {
+		return css[count - 1];
+	}
+
+	for (int i = 1; i < count; ++i) {
+		if (weight <= qt4[i]) {
+			const double t = double(weight - qt4[i - 1]) / double(qt4[i] - qt4[i - 1]);
+			return css[i - 1] + int(t * (css[i] - css[i - 1]));
+		}
+	}
+	return css[count - 1];
+}
+
+/**
  * Converts a QFont to a CSS string.
  * @param	font	The font to convert.
  * @return	The CSS font.
@@ -1044,8 +1075,7 @@ QString qFontToCss(const QFont &font)
 		size = QString::number(font.pixelSize()) + "px";
 	}
 
-	// Should be "font.weight() + 100", but linux doesn't handle weight the same way windows do
-	const QString weight = QString::number(font.weight());
+	const QString weight = QString::number(q4FontWeightToCss(font.weight()));
 
 	QStringList decorations;
 	if (font.strikeOut()) {

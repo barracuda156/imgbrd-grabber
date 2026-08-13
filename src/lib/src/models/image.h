@@ -1,9 +1,11 @@
 #ifndef IMAGE_H
 #define IMAGE_H
 
+#include <QList>
 #include <QMap>
 #include <QMetaType>
 #include <QObject>
+#include <QSharedPointer>
 #include <QString>
 #include "image-size.h"
 #include "loader/downloadable.h"
@@ -183,5 +185,7 @@ class Image : public QObject, public Downloadable
 };
 
 Q_DECLARE_METATYPE(Image)
+Q_DECLARE_METATYPE(QSharedPointer<Image>)
+Q_DECLARE_METATYPE(QList<QSharedPointer<Image>>)
 
 #endif // IMAGE_H

@@ -2,6 +2,7 @@
 #include <QQueue>
 #include <QSignalSpy>
 #include "concurrent-multi-queue.h"
+#include "functor-slot.h"
 #include "catch.h"
 
 
@@ -20,7 +21,7 @@ TEST_CASE("ConcurrentMultiQueue")
 	{
 		QList<int> results;
 		ConcurrentMultiQueue multiQueue;
-		QObject::connect(&multiQueue, &ConcurrentMultiQueue::dequeued, [&](const QVariant &item) {
+		connectFunctorVariant(&multiQueue, SIGNAL(dequeued(QVariant)), &multiQueue, [&](const QVariant &item) {
 			results.append(item.toInt());
 			multiQueue.next();
 		});
@@ -38,7 +39,7 @@ TEST_CASE("ConcurrentMultiQueue")
 	{
 		QList<int> results;
 		ConcurrentMultiQueue multiQueue;
-		QObject::connect(&multiQueue, &ConcurrentMultiQueue::dequeued, [&](const QVariant &item) {
+		connectFunctorVariant(&multiQueue, SIGNAL(dequeued(QVariant)), &multiQueue, [&](const QVariant &item) {
 			results.append(item.toInt());
 			multiQueue.next();
 		});

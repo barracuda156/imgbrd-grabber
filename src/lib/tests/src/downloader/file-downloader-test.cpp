@@ -1,3 +1,4 @@
+#include <QCryptographicHash>
 #include <QFile>
 #include <QSignalSpy>
 #include "custom-network-access-manager.h"
@@ -15,7 +16,9 @@ QString fileMd5(const QString &path)
 		return QString();
 	}
 
-	hash.addData(&f);
+	while (!f.atEnd()) {
+		hash.addData(f.read(1 << 16)); // addData(QIODevice*) is Qt 5.0
+	}
 	f.close();
 	return hash.result().toHex();
 }

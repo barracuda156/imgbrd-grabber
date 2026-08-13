@@ -1,5 +1,6 @@
 #include <QDate>
 #include <QDateTime>
+#include <QTime>
 #include "loader/token.h"
 #include "models/filtering/meta-filter.h"
 #include "models/filtering/tag-filter.h"
@@ -78,7 +79,7 @@ TEST_CASE("MetaFilter")
 	SECTION("MatchDate")
 	{
 		QMap<QString, Token> tokens;
-		tokens.insert("date", Token(QDate(2016, 8, 18).startOfDay()));
+		tokens.insert("date", Token(QDateTime(QDate(2016, 8, 18), QTime(0, 0))));
 
 		REQUIRE(MetaFilter("date", ">08/16/2016").match(tokens) == QString());
 		REQUIRE(MetaFilter("date", ">=2016-08-16").match(tokens) == QString());
@@ -159,8 +160,8 @@ TEST_CASE("MetaFilter")
 		QMap<QString, Token> tokens;
 		REQUIRE(MetaFilter("age", "1year..1day").match(tokens) == QString("An image needs a date to be filtered by age"));
 
-		tokens.insert("date", Token(QDate(2016, 8, 18).startOfDay()));
-		tokens.insert("TESTS_now", Token(QDate(2016, 10, 16).startOfDay()));
+		tokens.insert("date", Token(QDateTime(QDate(2016, 8, 18), QTime(0, 0))));
+		tokens.insert("TESTS_now", Token(QDateTime(QDate(2016, 10, 16), QTime(0, 0))));
 
 		// Basic
 		REQUIRE(MetaFilter("age", ">=2seconds").match(tokens) == QString());

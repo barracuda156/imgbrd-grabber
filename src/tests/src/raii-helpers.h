@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QFile>
 #include <QString>
+#include "qt4dirutils.h"
 
 
 class FileDeleter
@@ -33,7 +34,7 @@ class DirectoryDeleter
 			: m_path(std::move(path))
 		{
 			if (del) {
-				QDir(m_path).removeRecursively();
+				q4RemoveDirRecursively(QDir(m_path));
 			}
 			if (create) {
 				QDir().mkpath(m_path);
@@ -42,7 +43,7 @@ class DirectoryDeleter
 
 		~DirectoryDeleter()
 		{
-			QDir(m_path).removeRecursively();
+			q4RemoveDirRecursively(QDir(m_path));
 		}
 
 	private:

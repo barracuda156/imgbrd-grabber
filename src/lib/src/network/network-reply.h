@@ -2,6 +2,7 @@
 #define NETWORK_REPLY_H
 
 #include <QByteArray>
+#include <QMetaType>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QObject>
@@ -59,5 +60,11 @@ class NetworkReply : public QObject
 		QNetworkReply *m_reply = nullptr;
 		QTimer timer;
 };
+
+// Qt4's own <QNetworkReply> never registers this as a metatype (Q_ENUMS only,
+// not Q_DECLARE_METATYPE - Qt5/6 do this for you). Needed wherever
+// NetworkReply::NetworkError travels through QVariant, e.g. QSignalSpy on
+// networkError(NetworkReply::NetworkError, QString).
+Q_DECLARE_METATYPE(QNetworkReply::NetworkError)
 
 #endif // NETWORK_REPLY_H

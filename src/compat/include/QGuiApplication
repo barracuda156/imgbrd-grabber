@@ -1,2 +1,1 @@
-#include <QApplication>
-typedef QApplication QGuiApplication;
+#include "qguiapplication4.h"

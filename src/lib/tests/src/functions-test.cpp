@@ -166,8 +166,8 @@ TEST_CASE("Functions")
 
 		// Map
 		REQUIRE(isVariantEmpty(QMap<QString, QVariant>()));
-		REQUIRE(!isVariantEmpty(QMap<QString, QVariant> {{ "", 0 }}));
-		REQUIRE(!isVariantEmpty(QMap<QString, QVariant> {{ "", 1 }}));
+		REQUIRE(!isVariantEmpty(q4Map<QString, QVariant>({{ "", 0 }})));
+		REQUIRE(!isVariantEmpty(q4Map<QString, QVariant>({{ "", 1 }})));
 
 		// String
 		REQUIRE(isVariantEmpty(QString()));
@@ -366,7 +366,7 @@ TEST_CASE("Functions")
 		REQUIRE(setFileCreationDate(path, date));
 
 		QDateTime created = fileCreationDate(path);
-		REQUIRE(created.toSecsSinceEpoch() == date.toSecsSinceEpoch());
+		REQUIRE(created.toMSecsSinceEpoch() / 1000 == date.toMSecsSinceEpoch() / 1000);
 	}
 	SECTION("SetFileCreationDateUtf8")
 	{
@@ -376,7 +376,7 @@ TEST_CASE("Functions")
 		REQUIRE(setFileCreationDate(path, date));
 
 		QDateTime created = fileCreationDate(path);
-		REQUIRE(created.toSecsSinceEpoch() == date.toSecsSinceEpoch());
+		REQUIRE(created.toMSecsSinceEpoch() / 1000 == date.toMSecsSinceEpoch() / 1000);
 	}
 
 	SECTION("GetExternalLogFilesSuffixes")
@@ -561,7 +561,7 @@ TEST_CASE("Functions")
 			};
 
 			for (const QString &str : tests) {
-				REQUIRE(splitCommand(str) == QProcess::splitCommand(str));
+				REQUIRE(splitCommand(str) == q4SplitCommand(str));
 			}
 		}
 	}
@@ -575,11 +575,21 @@ TEST_CASE("Functions")
 
 		REQUIRE(getKeySequence(settings, "exists", Qt::Key_D).toString() == QString("E"));
 		REQUIRE(getKeySequence(settings, "not-found", Qt::Key_D).toString() == QString("D"));
-		REQUIRE(getKeySequence(settings, "not-found", QKeySequence::Open, Qt::Key_D).toString() == QString("Ctrl+O"));
 
-		#ifndef Q_OS_MAC
-			// QKeySequence::SelectStartOfBlock is only defined on macOS (see src/gui/kernel/qplatformtheme.cpp)
-			REQUIRE(getKeySequence(settings, "not-found", QKeySequence::SelectStartOfBlock, Qt::Key_D).toString() == QString("D"));
+		// QKeySequence::keyBindings() (the QKeySequence::StandardKey overload
+		// below) needs a live QApplication with a real platform/display
+		// connection to look up the platform's standard bindings - Qt4 has
+		// no equivalent of Qt5/6's "offscreen" QPA platform, so it segfaults
+		// under this suite's headless QCoreApplication (confirmed via an
+		// isolated repro against real Qt 4.8.7, WP3.4). Same class of gap as
+		// the QPixmap-needing SetImageFirst section in favorite-test.cpp.
+		#ifndef HEADLESS
+			REQUIRE(getKeySequence(settings, "not-found", QKeySequence::Open, Qt::Key_D).toString() == QString("Ctrl+O"));
+
+			#ifndef Q_OS_MAC
+				// QKeySequence::SelectStartOfBlock is only defined on macOS (see src/gui/kernel/qplatformtheme.cpp)
+				REQUIRE(getKeySequence(settings, "not-found", QKeySequence::SelectStartOfBlock, Qt::Key_D).toString() == QString("D"));
+			#endif
 		#endif
 	}
 

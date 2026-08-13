@@ -48,7 +48,7 @@ TEST_CASE("BatchDownloader")
 
 	SECTION("Single image download")
 	{
-		auto img = QSharedPointer<Image>(new Image(site, {{ "file_url", "https://test.com/img/filename.png" }}, profile));
+		auto img = QSharedPointer<Image>(new Image(site, q4Map<QString, QString>({{ "file_url", "https://test.com/img/filename.png" }}), profile));
 		DownloadQueryImage query(img, site, "out.png", "tests/resources/tmp");
 
 		SECTION("Valid")

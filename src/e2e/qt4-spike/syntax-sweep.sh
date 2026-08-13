@@ -27,11 +27,20 @@ sed -e 's/@CATCH_CONFIG_DEFAULT_REPORTER@/console/' \
     -e 's/#cmakedefine \([A-Z_0-9]*\)\( @[A-Z_0-9]*@\)\?/\/* #undef \1 *\//' \
     "$R/src/tests/vendor/catch/src/catch2/catch_user_config.hpp.in" > "$OUT/gen/catch2/catch_user_config.hpp"
 
+# QT_*_LIB: real CMake defines one per linked Qt4 module (Qt4Macros.cmake,
+# mirroring what qmake itself would define). Several source files gate GUI
+# fallback code behind '#ifdef QT_GUI_LIB' (e.g. vendor/ganalytics.cpp's
+# QScreen/QGuiApplication block) - omitting these here doesn't fail the
+# check, it silently skips the guarded code instead, which is worse: WP3.3's
+# "212/212 clean" missed a real QScreen compile error this way (found by the
+# real build in WP3.4). Keep this list in sync with lib/CMakeLists.txt's
+# find_package(Qt4 ... ) module list.
 DEFS=(-DVERSION='"7.13.0"' -DVERSION_PLATFORM='"x64"'
   -DPROJECT_WEBSITE_URL='"https://www.bionus.org/imgbrd-grabber"'
   -DPROJECT_GITHUB_URL='"https://github.com/Bionus/imgbrd-grabber"'
   -DPROJECT_DONATE_PAYPAL_URL='"x"' -DPROJECT_DONATE_PATREON_URL='"x"'
-  -DSOURCE_ISSUES_URL='"x"' -DPREFIX='"/usr/local"')
+  -DSOURCE_ISSUES_URL='"x"' -DPREFIX='"/usr/local"'
+  -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_SCRIPT_LIB -DQT_SQL_LIB -DQT_XML_LIB)
 QINC=(-isystem "$QT4" -isystem "$QT4/QtCore" -isystem "$QT4/QtGui" -isystem "$QT4/QtNetwork"
   -isystem "$QT4/QtScript" -isystem "$QT4/QtSql" -isystem "$QT4/QtXml")
 COMMON=(-std=c++14 -fsyntax-only -fPIC -include "$R/src/compat/include/qt4compat.h"

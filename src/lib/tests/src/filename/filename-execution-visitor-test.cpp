@@ -24,10 +24,10 @@ TEST_CASE("FilenameExecutionVisitor")
 {
 	SECTION("Empty")
 	{
-		const QMap<QString, Token> tokens {
+		const QMap<QString, Token> tokens = q4Map<QString, Token>({
 			{ "md5", Token("1bc29b36f623ba82aaf6724fd3b16718") },
 			{ "ext", Token("jpg") }
-		};
+		});
 
 		const QString result = executeFilename("", tokens);
 
@@ -36,10 +36,10 @@ TEST_CASE("FilenameExecutionVisitor")
 
 	SECTION("Basic")
 	{
-		const QMap<QString, Token> tokens {
+		const QMap<QString, Token> tokens = q4Map<QString, Token>({
 			{ "md5", Token("1bc29b36f623ba82aaf6724fd3b16718") },
 			{ "ext", Token("jpg") }
-		};
+		});
 
 		const QString result = executeFilename("image.jpg", tokens);
 
@@ -50,10 +50,10 @@ TEST_CASE("FilenameExecutionVisitor")
 	{
 		SECTION("String")
 		{
-			const QMap<QString, Token> tokens{
+			const QMap<QString, Token> tokens = q4Map<QString, Token>({
 				{"md5", Token("1bc29b36f623ba82aaf6724fd3b16718")},
 				{"ext", Token("jpg")}
-			};
+			});
 
 			const QString result = executeFilename("out/%md5%.%ext%", tokens);
 
@@ -62,12 +62,12 @@ TEST_CASE("FilenameExecutionVisitor")
 
 		SECTION("Numbers")
 		{
-			const QMap<QString, Token> tokens{
+			const QMap<QString, Token> tokens = q4Map<QString, Token>({
 				{"ulonglong", Token(QVariant(static_cast<qulonglong>(123)))},
 				{"longlong", Token(QVariant(static_cast<qlonglong>(123)))},
 				{"uint", Token(QVariant(static_cast<uint>(123)))},
 				{"int", Token(QVariant(static_cast<int>(123)))},
-			};
+			});
 
 			const QString result = executeFilename("%ulonglong% %longlong% %uint% %int%", tokens);
 
@@ -76,7 +76,7 @@ TEST_CASE("FilenameExecutionVisitor")
 
 		SECTION("Floats")
 		{
-			const QMap<QString, Token> tokens {{ "ratio", Token(static_cast<double>(100) / static_cast<double>(3)) }};
+			const QMap<QString, Token> tokens = q4Map<QString, Token>({{ "ratio", Token(static_cast<double>(100) / static_cast<double>(3)) }});
 
 			REQUIRE(executeFilename("%ratio%", tokens) == QString("33.333333"));
 			REQUIRE(executeFilename("%ratio:length=3%", tokens) == QString("33.333333"));
@@ -88,7 +88,7 @@ TEST_CASE("FilenameExecutionVisitor")
 
 	SECTION("Token list count")
 	{
-		const QMap<QString, Token> tokens {{ "list", Token(QStringList() << "a" << "b" << "c") }};
+		const QMap<QString, Token> tokens = q4Map<QString, Token>({{ "list", Token(QStringList() << "a" << "b" << "c") }});
 
 		const QString result = executeFilename("%list:count%", tokens);
 
@@ -99,12 +99,12 @@ TEST_CASE("FilenameExecutionVisitor")
 	{
 		SECTION("The token exists")
 		{
-			const QMap<QString, Token> gallery {{ "name", Token("some gallery") }};
-			const QMap<QString, Token> tokens {
+			const QMap<QString, Token> gallery = q4Map<QString, Token>({{ "name", Token("some gallery") }});
+			const QMap<QString, Token> tokens = q4Map<QString, Token>({
 				{ "gallery", Token(QVariant::fromValue(gallery)) },
 				{ "md5", Token("1bc29b36f623ba82aaf6724fd3b16718") },
 				{ "ext", Token("jpg") }
-			};
+			});
 
 			const QString result = executeFilename("<galleries/%gallery.name%/>%md5%.%ext%", tokens);
 
@@ -113,12 +113,12 @@ TEST_CASE("FilenameExecutionVisitor")
 
 		SECTION("Missing token")
 		{
-			const QMap<QString, Token> gallery {{ "name", Token("some gallery") }};
-			const QMap<QString, Token> tokens {
+			const QMap<QString, Token> gallery = q4Map<QString, Token>({{ "name", Token("some gallery") }});
+			const QMap<QString, Token> tokens = q4Map<QString, Token>({
 				{ "gallery", Token(QVariant::fromValue(gallery)) },
 				{ "md5", Token("1bc29b36f623ba82aaf6724fd3b16718") },
 				{ "ext", Token("jpg") }
-			};
+			});
 
 			const QString result = executeFilename("<galleries/%gallery.id%/>%md5%.%ext%", tokens);
 
@@ -128,10 +128,10 @@ TEST_CASE("FilenameExecutionVisitor")
 
 	SECTION("Missing parent")
 	{
-		const QMap<QString, Token> tokens {
+		const QMap<QString, Token> tokens = q4Map<QString, Token>({
 			{ "md5", Token("1bc29b36f623ba82aaf6724fd3b16718") },
 			{ "ext", Token("jpg") }
-		};
+		});
 
 		const QString result = executeFilename("%gallery.id%/%md5%.%ext%", tokens);
 
@@ -140,9 +140,9 @@ TEST_CASE("FilenameExecutionVisitor")
 
 	SECTION("Score length")
 	{
-		REQUIRE(executeFilename("%score:length=5%", {{ "score", Token("123") }}) == QString("00123"));
-		REQUIRE(executeFilename("%score:length=5%", {{ "score", Token("12.3") }}) == QString("00012.3"));
-		REQUIRE(executeFilename("%score:length=5%", {{ "score", Token("0.123") }}) == QString("00000.123"));
-		REQUIRE(executeFilename("%score:length=5%", {{ "score", Token(".123") }}) == QString("00000.123"));
+		REQUIRE(executeFilename("%score:length=5%", q4Map<QString, Token>({{ "score", Token("123") }})) == QString("00123"));
+		REQUIRE(executeFilename("%score:length=5%", q4Map<QString, Token>({{ "score", Token("12.3") }})) == QString("00012.3"));
+		REQUIRE(executeFilename("%score:length=5%", q4Map<QString, Token>({{ "score", Token("0.123") }})) == QString("00000.123"));
+		REQUIRE(executeFilename("%score:length=5%", q4Map<QString, Token>({{ "score", Token(".123") }})) == QString("00000.123"));
 	}
 }

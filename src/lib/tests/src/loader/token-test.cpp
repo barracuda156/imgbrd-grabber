@@ -1,3 +1,4 @@
+#include <QStringList>
 #include "loader/token.h"
 #include "catch.h"
 

@@ -17,8 +17,8 @@ TEST_CASE("DownloadQueryImage")
 
 	SECTION("Compare")
 	{
-		auto img1 = QSharedPointer<Image>(new Image(site, {{ "id", "1" }}, &profile));
-		auto img2 = QSharedPointer<Image>(new Image(site, {{ "id", "2" }}, &profile));
+		auto img1 = QSharedPointer<Image>(new Image(site, q4Map<QString, QString>({{ "id", "1" }}), &profile));
+		auto img2 = QSharedPointer<Image>(new Image(site, q4Map<QString, QString>({{ "id", "2" }}), &profile));
 
 		DownloadQueryImage a(img1, site, "filename", "path");
 		DownloadQueryImage b(img1, site, "filename", "path");
@@ -33,7 +33,7 @@ TEST_CASE("DownloadQueryImage")
 
 	SECTION("Serialization")
 	{
-		QMap<QString, QString> details = {
+		QMap<QString, QString> details = q4Map<QString, QString>({
 			{ "id", "1" },
 			{ "md5", "md5" },
 			{ "rating", "rating" },
@@ -41,7 +41,7 @@ TEST_CASE("DownloadQueryImage")
 			{ "file_url", "https://test.com/fileUrl" },
 			{ "date", "2016-08-26T16:26:30+01:00" },
 			{ "search", "search" },
-		};
+		});
 		auto img = ImageFactory::build(site, details, &profile);
 		DownloadQueryImage original(img, site, "filename", "path");
 

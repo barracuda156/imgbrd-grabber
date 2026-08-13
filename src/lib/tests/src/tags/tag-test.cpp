@@ -192,12 +192,12 @@ TEST_CASE("Tag")
 
 	SECTION("GetType")
 	{
-		auto ids = QMap<int, QString>
+		auto ids = q4Map<int, QString>(
 		{
 			{ 0, "type1" },
 			{ 1, "type2" },
 			{ 2, "type3" },
-		};
+		});
 
 		// Basic types
 		REQUIRE(Tag::GetType("copyright", ids) == QString("copyright"));

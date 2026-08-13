@@ -24,6 +24,7 @@
 #include <QObject>
 #include <QSharedPointer>
 #include <QString>
+#include <QVariant>
 #include <QVariantMap>
 
 #include "models/image.h"
@@ -38,6 +39,7 @@ QObject *connectFunctorString(QObject *sender, const char *signal, QObject *cont
 QObject *connectFunctorProgress(QObject *sender, const char *signal, QObject *context, std::function<void(qint64, qint64)> fn);
 QObject *connectFunctorRowsInserted(QObject *sender, const char *signal, QObject *context, std::function<void(const QModelIndex &, int, int)> fn);
 QObject *connectFunctorVariantMap(QObject *sender, const char *signal, QObject *context, std::function<void(const QVariantMap &)> fn);
+QObject *connectFunctorVariant(QObject *sender, const char *signal, QObject *context, std::function<void(const QVariant &)> fn);
 QObject *connectFunctorLoadTags(QObject *sender, const char *signal, QObject *context, std::function<void(Image::LoadTagsResult)> fn);
 QObject *connectFunctorImageProgress(QObject *sender, const char *signal, QObject *context, std::function<void(QSharedPointer<Image>, qint64, qint64)> fn);
 QObject *connectFunctorMonitorNotify(QObject *sender, const char *signal, QObject *context, std::function<void(const Monitor &, const QString &)> fn);

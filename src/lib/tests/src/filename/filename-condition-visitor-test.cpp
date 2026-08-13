@@ -21,12 +21,12 @@ TEST_CASE("FilenameConditionVisitor")
 	{
 		NTag condition(Tag("my_tag"));
 
-		QMap<QString, Token> tokensWithTag = {
+		QMap<QString, Token> tokensWithTag = q4Map<QString, Token>({
 			{ "allos", Token(QStringList() << "tag1" << "tag2" << "my_tag" << "tag3") },
-		};
-		QMap<QString, Token> tokensWithoutTag = {
+		});
+		QMap<QString, Token> tokensWithoutTag = q4Map<QString, Token>({
 			{ "allos", Token(QStringList() << "tag1" << "tag2" << "tag3") },
-		};
+		});
 		QMap<QString, Token> tokensWithoutAnyTag;
 
 		QSettings settings("tests/resources/settings.ini", QSettings::IniFormat);
@@ -39,15 +39,15 @@ TEST_CASE("FilenameConditionVisitor")
 	{
 		NToken condition("my_token");
 
-		QMap<QString, Token> tokensWithToken = {
+		QMap<QString, Token> tokensWithToken = q4Map<QString, Token>({
 			{ "my_token", Token("not_empty") },
-		};
-		QMap<QString, Token> tokensWithEmptyStringToken = {
+		});
+		QMap<QString, Token> tokensWithEmptyStringToken = q4Map<QString, Token>({
 			{ "my_token", Token("") },
-		};
-		QMap<QString, Token> tokensWithEmptyListToken = {
+		});
+		QMap<QString, Token> tokensWithEmptyListToken = q4Map<QString, Token>({
 			{ "my_token", Token(QStringList()) },
-		};
+		});
 		QMap<QString, Token> tokensWithoutToken;
 
 		QSettings settings("tests/resources/settings.ini", QSettings::IniFormat);
@@ -61,15 +61,15 @@ TEST_CASE("FilenameConditionVisitor")
 	{
 		NToken condition("my_parent.my_token");
 
-		QMap<QString, Token> tokensWithToken = {
+		QMap<QString, Token> tokensWithToken = q4Map<QString, Token>({
 			{ "my_token", Token("not_empty") },
-		};
-		QMap<QString, Token> nestedWithToken = {
+		});
+		QMap<QString, Token> nestedWithToken = q4Map<QString, Token>({
 			{ "my_parent", Token(QVariant::fromValue(tokensWithToken)) },
-		};
-		QMap<QString, Token> nestedWithInvalidType = {
+		});
+		QMap<QString, Token> nestedWithInvalidType = q4Map<QString, Token>({
 			{ "my_parent", Token("test") },
-		};
+		});
 		QMap<QString, Token> nestedWithoutToken;
 
 		QSettings settings("tests/resources/settings.ini", QSettings::IniFormat);
@@ -80,9 +80,9 @@ TEST_CASE("FilenameConditionVisitor")
 
 	SECTION("OperatorOr")
 	{
-		QMap<QString, Token> tokens = {
+		QMap<QString, Token> tokens = q4Map<QString, Token>({
 			{ "allos", Token(QStringList() << "tag1" << "tag2" << "tag3") },
-		};
+		});
 
 		auto op = NOp::Operator::Or;
 		NOp trueTrue(op, new NTag(Tag("tag1")), new NTag(Tag("tag1")));
@@ -99,9 +99,9 @@ TEST_CASE("FilenameConditionVisitor")
 
 	SECTION("OperatorAnd")
 	{
-		QMap<QString, Token> tokens = {
+		QMap<QString, Token> tokens = q4Map<QString, Token>({
 			{ "allos", Token(QStringList() << "tag1" << "tag2" << "tag3") },
-		};
+		});
 
 		auto op = NOp::Operator::And;
 		NOp trueTrue(op, new NTag(Tag("tag1")), new NTag(Tag("tag1")));
@@ -120,9 +120,9 @@ TEST_CASE("FilenameConditionVisitor")
 	{
 		QSettings settings("tests/resources/settings.ini", QSettings::IniFormat);
 
-		QMap<QString, Token> tokens = {
+		QMap<QString, Token> tokens = q4Map<QString, Token>({
 			{ "allos", Token(QStringList() << "tag1" << "tag2" << "tag3") },
-		};
+		});
 
 		// A || (!B && C), A = true, B = false, C = false => true
 		NOp left(
@@ -151,9 +151,9 @@ TEST_CASE("FilenameConditionVisitor")
 
 	SECTION("Invert")
 	{
-		QMap<QString, Token> tokens = {
+		QMap<QString, Token> tokens = q4Map<QString, Token>({
 			{ "allos", Token(QStringList() << "tag1" << "tag2" << "tag3") },
-		};
+		});
 
 		auto *validTag = new NTag(Tag("tag1"));
 		auto *invalidToken = new NToken("not_found");
@@ -172,12 +172,12 @@ TEST_CASE("FilenameConditionVisitor")
 	{
 		FilenameNodeConditionJavaScript condition("typeof my_token !== 'undefined' && my_token.length > 0");
 
-		QMap<QString, Token> tokensWithToken = {
+		QMap<QString, Token> tokensWithToken = q4Map<QString, Token>({
 			{ "my_token", Token("not_empty") },
-		};
-		QMap<QString, Token> tokensWithEmptyToken = {
+		});
+		QMap<QString, Token> tokensWithEmptyToken = q4Map<QString, Token>({
 			{ "my_token", Token("") },
-		};
+		});
 		QMap<QString, Token> tokensWithoutToken;
 
 		QSettings settings("tests/resources/settings.ini", QSettings::IniFormat);

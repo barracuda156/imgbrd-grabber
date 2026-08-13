@@ -27,6 +27,12 @@ void registerMetaTypes()
 	qRegisterMetaType<QSharedPointer<Image>>("QSharedPointer<Image>");
 	qRegisterMetaType<QList<ImageSaveResult>>("QList<ImageSaveResult>");
 
+	// Downloader::finishedImages(QList<QSharedPointer<Image>>) — queued via auto-connect across threads (Api moves Image objects between threads).
+	// The registered name needs the space before the closing '>>' - Qt4's
+	// normalized type names still use the pre-C++11 convention to avoid the
+	// ">>" operator ambiguity, and the lookup is a plain string match.
+	qRegisterMetaType<QList<QSharedPointer<Image>>>("QList<QSharedPointer<Image> >");
+
 	// Not queued today, but these cross thread boundaries (Api moves Image
 	// objects between threads), so an auto connection can become queued at
 	// emission time.
