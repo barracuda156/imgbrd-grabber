@@ -1,6 +1,7 @@
 #include "qtemporarydir4.h"
 #include "qt4dirutils.h"
 #include <stdlib.h> // mkdtemp is POSIX, not std C - not guaranteed via <cstdlib>
+#include <unistd.h> // ...and on BSD/Darwin (unlike glibc) it's declared here, not stdlib.h
 #include <QDir>
 #include <QFile>
 
