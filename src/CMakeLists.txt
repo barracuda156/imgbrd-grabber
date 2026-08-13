@@ -132,14 +132,12 @@ message(STATUS "Qt6 version: ${Qt6_VERSION}")
 
 add_subdirectory(lib)
 add_subdirectory(gui)
-add_subdirectory(gui-qml)
 add_subdirectory(cli)
 add_subdirectory(tests)
 add_subdirectory(e2e EXCLUDE_FROM_ALL)
-add_subdirectory(crash-reporter)
 
 add_subdirectory(languages)
-add_custom_target(translations DEPENDS General_translations CrashReporter_translations gui-qml_translations)
+add_custom_target(translations DEPENDS General_translations)
 install(DIRECTORY "dist/common/" DESTINATION "share/Grabber")
 install(DIRECTORY "sites" DESTINATION "share/Grabber"
 	PATTERN "node_modules" EXCLUDE
@@ -160,5 +158,4 @@ install(FILES "dist/linux/org.bionus.Grabber.metainfo.xml" DESTINATION "share/me
 
 add_subdirectory(sites)
 add_dependencies(gui sites)
-add_dependencies(gui-qml sites)
 add_dependencies(cli sites)
