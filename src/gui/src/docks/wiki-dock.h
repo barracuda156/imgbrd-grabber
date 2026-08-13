@@ -1,7 +1,6 @@
 #ifndef WIKI_DOCK_H
 #define WIKI_DOCK_H
 
-#include <QMetaObject>
 #include "dock.h"
 
 
@@ -37,7 +36,10 @@ class WikiDock : public Dock
 
 	private:
 		Ui::WikiDock *ui;
-		QMetaObject::Connection m_connection;
+		// Qt4 has no QMetaObject::Connection (its connect() just returns
+		// bool); track the currently-connected tab directly so it can be
+		// disconnected by (sender, signal, receiver, slot) instead.
+		SearchTab *m_connectedTab = nullptr;
 
 };
 

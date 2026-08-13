@@ -25,12 +25,12 @@ Md5Fix::Md5Fix(Profile *profile, QWidget *parent)
 
 	m_worker = new Md5FixWorker();
 	m_worker->moveToThread(&m_thread);
-	connect(&m_thread, &QThread::finished, m_worker, &QObject::deleteLater);
-	connect(this, &Md5Fix::startWorker, m_worker, &Md5FixWorker::doWork);
-	connect(m_worker, &Md5FixWorker::maximumSet, this, &Md5Fix::workerMaximumSet);
-	connect(m_worker, &Md5FixWorker::valueSet, this, &Md5Fix::workerValueSet);
-	connect(m_worker, &Md5FixWorker::md5Calculated, this, &Md5Fix::workerMd5Calculated);
-	connect(m_worker, &Md5FixWorker::finished, this, &Md5Fix::workerFinished);
+	connect(&m_thread, SIGNAL(finished()), m_worker, SLOT(deleteLater()));
+	connect(this, SIGNAL(startWorker(QString,QString,QStringList,QSet<QString>,bool)), m_worker, SLOT(doWork(QString,QString,QStringList,QSet<QString>,bool)));
+	connect(m_worker, SIGNAL(maximumSet(int)), this, SLOT(workerMaximumSet(int)));
+	connect(m_worker, SIGNAL(valueSet(int)), this, SLOT(workerValueSet(int)));
+	connect(m_worker, SIGNAL(md5Calculated(QString,QString)), this, SLOT(workerMd5Calculated(QString,QString)));
+	connect(m_worker, SIGNAL(finished(int)), this, SLOT(workerFinished(int)));
 
 	m_thread.start();
 }

@@ -9,7 +9,7 @@ WikiDock::WikiDock(QWidget *parent)
 {
 	ui->setupUi(this);
 
-	connect(ui->labelWiki, &QLabel::linkActivated, this, &WikiDock::open);
+	connect(ui->labelWiki, SIGNAL(linkActivated(QString)), this, SIGNAL(open(QString)));
 }
 
 WikiDock::~WikiDock()
@@ -32,10 +32,11 @@ void WikiDock::tabChanged(SearchTab *tab)
 	Dock::tabChanged(tab);
 
 	// Only keep the last active tab connected
-	if (m_connection) {
-		disconnect(m_connection);
+	if (m_connectedTab != nullptr) {
+		disconnect(m_connectedTab, SIGNAL(wikiChanged()), this, SLOT(refresh()));
 	}
-	m_connection = connect(tab, &SearchTab::wikiChanged, this, &WikiDock::refresh);
+	m_connectedTab = tab;
+	connect(tab, SIGNAL(wikiChanged()), this, SLOT(refresh()));
 
 	refresh();
 }

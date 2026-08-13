@@ -1,7 +1,6 @@
 #ifndef TAGS_DOCK_H
 #define TAGS_DOCK_H
 
-#include <QMetaObject>
 #include "dock.h"
 
 
@@ -43,7 +42,10 @@ class TagsDock : public Dock
 	private:
 		Ui::TagsDock *ui;
 		Profile *m_profile;
-		QMetaObject::Connection m_connection;
+		// Qt4 has no QMetaObject::Connection (its connect() just returns
+		// bool); track the currently-connected tab directly so it can be
+		// disconnected by (sender, signal, receiver, slot) instead.
+		SearchTab *m_connectedTab = nullptr;
 		QString m_link;
 
 };

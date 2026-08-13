@@ -37,10 +37,11 @@ void TagsDock::tabChanged(SearchTab *tab)
 	Dock::tabChanged(tab);
 
 	// Only keep the last active tab connected
-	if (m_connection) {
-		disconnect(m_connection);
+	if (m_connectedTab != nullptr) {
+		disconnect(m_connectedTab, SIGNAL(tagsChanged()), this, SLOT(refresh()));
 	}
-	m_connection = connect(tab, &SearchTab::tagsChanged, this, &TagsDock::refresh);
+	m_connectedTab = tab;
+	connect(tab, SIGNAL(tagsChanged()), this, SLOT(refresh()));
 
 	refresh();
 }
@@ -55,11 +56,11 @@ void TagsDock::refresh()
 
 	connect(taglabel, SIGNAL(linkActivated(QString)), this, SIGNAL(open(QString)));
 	connect(taglabel, SIGNAL(middleClicked(QString)), this, SLOT(emitOpenInNewTab()));
-	connect(taglabel, &QAffiche::linkHovered, this, &TagsDock::linkHovered);
+	connect(taglabel, SIGNAL(linkHovered(QString)), this, SLOT(linkHovered(QString)));
 
 	// Context menu
 	taglabel->setContextMenuPolicy(Qt::CustomContextMenu);
-	connect(taglabel, &QWidget::customContextMenuRequested, this, &TagsDock::contextMenu);
+	connect(taglabel, SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(contextMenu()));
 
 	ui->layoutTags->addWidget(taglabel);
 }
@@ -77,7 +78,7 @@ void TagsDock::contextMenu()
 
 	const QList<Site*> sites = m_currentTab->loadSites();
 	auto *menu = new TagContextMenu(m_link, m_currentTab->results(), QUrl(), m_profile, sites, false, this);
-	connect(menu, &TagContextMenu::openNewTab, this, &TagsDock::emitOpenInNewTab);
+	connect(menu, SIGNAL(openNewTab()), this, SLOT(emitOpenInNewTab()));
 	menu->exec(QCursor::pos());
 }
 

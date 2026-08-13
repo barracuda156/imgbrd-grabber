@@ -7,9 +7,9 @@
 ImageLoaderQueue::ImageLoaderQueue(ImageLoader *imageLoader, QObject *parent)
 	: QObject(parent), m_next(QByteArray()), m_waiting(false), m_cancelNext(false), m_hasNext(false)
 {
-	connect(this, &ImageLoaderQueue::loadImage, imageLoader, &ImageLoader::load);
-	connect(imageLoader, &ImageLoader::finished, this, &ImageLoaderQueue::loadingSuccess);
-	connect(imageLoader, &ImageLoader::failed, this, &ImageLoaderQueue::loadingFinished);
+	connect(this, SIGNAL(loadImage(QByteArray)), imageLoader, SLOT(load(QByteArray)));
+	connect(imageLoader, SIGNAL(finished(QPixmap,int)), this, SLOT(loadingSuccess(QPixmap,int)));
+	connect(imageLoader, SIGNAL(failed()), this, SLOT(loadingFinished()));
 }
 
 void ImageLoaderQueue::clear()

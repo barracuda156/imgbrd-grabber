@@ -153,15 +153,15 @@ SourcesSettingsWindow::SourcesSettingsWindow(Profile *profile, Site *site, QWidg
 		const QList<QLineEdit*> l = fields.values(key);
 		for (int i = 0; i < l.count() - 1; ++i) {
 			for (int j = i + 1; j < l.count(); ++j) {
-				connect(l[i], &QLineEdit::textChanged, l[j], &QLineEdit::setText);
-				connect(l[j], &QLineEdit::textChanged, l[i], &QLineEdit::setText);
+				connect(l[i], SIGNAL(textChanged(QString)), l[j], SLOT(setText(QString)));
+				connect(l[j], SIGNAL(textChanged(QString)), l[i], SLOT(setText(QString)));
 			}
 		}
 	}
 
 	// Cookies
 	QList<QNetworkCookie> cookies = site->cookies();
-	ui->tableCookies->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+	ui->tableCookies->horizontalHeader()->setResizeMode(QHeaderView::Stretch);
 	ui->tableCookies->setRowCount(cookies.count());
 	int cookieRow = 0;
 	for (const QNetworkCookie &cookie : site->cookies()) {
@@ -172,7 +172,7 @@ SourcesSettingsWindow::SourcesSettingsWindow(Profile *profile, Site *site, QWidg
 
 	// Headers
 	QMap<QString, QString> headers = site->settingsHeaders();
-	ui->tableHeaders->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+	ui->tableHeaders->horizontalHeader()->setResizeMode(QHeaderView::Stretch);
 	ui->tableHeaders->setRowCount(headers.count());
 	int headerRow = 0;
 	for (auto it = headers.constBegin(); it != headers.constEnd(); ++it) {
@@ -248,7 +248,7 @@ void SourcesSettingsWindow::testLogin()
 
 	setLoginStatus(tr("Connection..."));
 
-	connect(m_site, &Site::loggedIn, this, &SourcesSettingsWindow::loginTested);
+	connect(m_site, SIGNAL(loggedIn(Site*,Site::LoginResult)), this, SLOT(loginTested(Site*,Site::LoginResult)));
 	m_site->login(true);
 }
 

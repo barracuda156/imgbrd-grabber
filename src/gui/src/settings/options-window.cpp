@@ -79,10 +79,10 @@ OptionsWindow::OptionsWindow(Profile *profile, ThemeLoader *themeLoader, QWidget
 		ui->comboLanguages->addItem(it.value(), it.key());
 	}
 
-	connect(m_profile, &Profile::sourceRegistriesChanged, this, &OptionsWindow::reloadSourceRegistries);
+	connect(m_profile, SIGNAL(sourceRegistriesChanged()), this, SLOT(reloadSourceRegistries()));
 	reloadSourceRegistries();
 
-	ui->comboLanguages->setCurrentText(languages[settings->value("language", "English").toString()]);
+	q4SetCurrentText(ui->comboLanguages, languages[settings->value("language", "English").toString()]);
 	ui->lineWhitelist->setText(settings->value("whitelistedtags").toString());
 	ui->lineAdd->setText(settings->value("add").toString());
 	ui->lineGlobalPostFilter->setText(settings->value("globalPostFilter").toString());
@@ -196,7 +196,7 @@ OptionsWindow::OptionsWindow(Profile *profile, ThemeLoader *themeLoader, QWidget
 		leTo->setPlaceholderText(tr("To"));
 		auto *comboBackend = new QComboBox(this);
 		comboBackend->addItems({ QStringLiteral("ImageMagick"), QStringLiteral("FFmpeg") });
-		comboBackend->setCurrentText(backend);
+		q4SetCurrentText(comboBackend, backend);
 		if (m_imageMagickVersion.isEmpty()) { disableItem(comboBackend, 0); }
 		if (m_ffmpegVersion.isEmpty()) { disableItem(comboBackend, 1); }
 		m_imageConversion.append({ leFrom, leTo, comboBackend });
@@ -211,7 +211,7 @@ OptionsWindow::OptionsWindow(Profile *profile, ThemeLoader *themeLoader, QWidget
 
 	// Ugoira conversion
 	ui->checkConversionUgoiraEnabled->setChecked(settings->value("Save/ConvertUgoira", false).toBool());
-	ui->comboConversionUgoiraTargetExtension->setCurrentText(settings->value("Save/ConvertUgoiraFormat", "gif").toString().toUpper());
+	q4SetCurrentText(ui->comboConversionUgoiraTargetExtension, settings->value("Save/ConvertUgoiraFormat", "gif").toString().toUpper());
 	ui->checkConversionUgoiraDelete->setChecked(settings->value("Save/ConvertUgoiraDeleteOriginal", false).toBool());
 	ui->checkConversionUgoiraOverwrite->setChecked(settings->value("Save/ConvertUgoiraOverwrite", true).toBool());
 	ui->spinConversionUgoiraTimeout->setValue(settings->value("Save/ConvertUgoiraTimeout", 30000).toDouble() / 1000);
@@ -272,7 +272,7 @@ OptionsWindow::OptionsWindow(Profile *profile, ThemeLoader *themeLoader, QWidget
 
 	// Ignored tags
 	ui->textRemovedTags->setPlainText(settings->value("ignoredtags").toString());
-	ui->textIgnoredTags->setPlainText(profile->getIgnored().join('\n'));
+	ui->textIgnoredTags->setPlainText(profile->getIgnored().join("\n"));
 
 	// Monitoring
 	settings->beginGroup("Monitoring");
@@ -409,13 +409,13 @@ OptionsWindow::OptionsWindow(Profile *profile, ThemeLoader *themeLoader, QWidget
 	for (const QString &theme : themes) {
 		ui->comboTheme->addItem(theme, theme);
 	}
-	ui->comboTheme->setCurrentText(settings->value("theme", "Default").toString());
+	q4SetCurrentText(ui->comboTheme, settings->value("theme", "Default").toString());
 	const QStringList baseStyles = QStyleFactory::keys();
 	const QString defaultStyle = !baseStyles.isEmpty() ? (baseStyles.contains("windowsvista") ? "windowsvista" : baseStyles.first()) : "";
 	for (const QString &style : baseStyles) {
 		ui->comboBaseStyle->addItem(style, style);
 	}
-	ui->comboBaseStyle->setCurrentText(settings->value("baseStyle", defaultStyle).toString());
+	q4SetCurrentText(ui->comboBaseStyle, settings->value("baseStyle", defaultStyle).toString());
 
 	ui->checkViewerSingleWindow->setChecked(settings->value("Viewer/singleWindow", false).toBool());
 	const QStringList positions { "top", "left", "auto" };
@@ -565,7 +565,7 @@ OptionsWindow::OptionsWindow(Profile *profile, ThemeLoader *themeLoader, QWidget
 		settings->endGroup();
 	settings->endGroup();
 
-	connect(this, &QDialog::accepted, this, &OptionsWindow::save);
+	connect(this, SIGNAL(accepted()), this, SLOT(save()));
 }
 
 OptionsWindow::~OptionsWindow()
@@ -601,14 +601,14 @@ void OptionsWindow::on_buttonTempPathOverride_clicked()
 void OptionsWindow::on_buttonFilenamePlus_clicked()
 {
 	auto *fw = new FilenameWindow(m_profile, ui->lineFilename->text(), this);
-	connect(fw, &FilenameWindow::validated, ui->lineFilename, &QLineEdit::setText);
+	connect(fw, SIGNAL(validated(QString)), ui->lineFilename, SLOT(setText(QString)));
 	setupDialogShortcuts(fw, m_profile->getSettings());
 	fw->show();
 }
 void OptionsWindow::on_buttonFavoritesPlus_clicked()
 {
 	auto *fw = new FilenameWindow(m_profile, ui->lineFavorites->text(), this);
-	connect(fw, &FilenameWindow::validated, ui->lineFavorites, &QLineEdit::setText);
+	connect(fw, SIGNAL(validated(QString)), ui->lineFavorites, SLOT(setText(QString)));
 	setupDialogShortcuts(fw, m_profile->getSettings());
 	fw->show();
 }
@@ -616,7 +616,7 @@ void OptionsWindow::on_buttonFavoritesPlus_clicked()
 void OptionsWindow::on_buttonCustom_clicked()
 {
 	auto *cw = new CustomWindow(this);
-	connect(cw, &CustomWindow::validated, this, &OptionsWindow::addCustom);
+	connect(cw, SIGNAL(validated(QString,QString)), this, SLOT(addCustom(QString,QString)));
 	setupDialogShortcuts(cw, m_profile->getSettings());
 	cw->show();
 }
@@ -631,7 +631,7 @@ void OptionsWindow::addCustom(const QString &name, const QString &tags)
 void OptionsWindow::on_buttonFilenames_clicked()
 {
 	auto *cw = new ConditionWindow();
-	connect(cw, &ConditionWindow::validated, this, &OptionsWindow::addFilename);
+	connect(cw, SIGNAL(validated(QString,QString,QString)), this, SLOT(addFilename(QString,QString,QString)));
 	setupDialogShortcuts(cw, m_profile->getSettings());
 	cw->show();
 }
@@ -811,8 +811,8 @@ void OptionsWindow::showLogFiles(QSettings *settings)
 	auto logFiles = getExternalLogFiles(settings);
 	auto *mapperEditLogFile = new QSignalMapper(this);
 	auto *mapperRemoveLogFile = new QSignalMapper(this);
-	connect(mapperEditLogFile, &QSignalMapper::mappedInt, this, &OptionsWindow::editLogFile);
-	connect(mapperRemoveLogFile, &QSignalMapper::mappedInt, this, &OptionsWindow::removeLogFile);
+	connect(mapperEditLogFile, SIGNAL(mapped(int)), this, SLOT(editLogFile(int)));
+	connect(mapperRemoveLogFile, SIGNAL(mapped(int)), this, SLOT(removeLogFile(int)));
 	for (auto it = logFiles.constBegin(); it != logFiles.constEnd(); ++it) {
 		const int i = it.key();
 		auto logFile = it.value();
@@ -836,7 +836,7 @@ void OptionsWindow::showLogFiles(QSettings *settings)
 void OptionsWindow::addLogFile()
 {
 	auto *logWindow = new LogWindow(-1, m_profile, this);
-	connect(logWindow, &LogWindow::validated, this, &OptionsWindow::setLogFile);
+	connect(logWindow, SIGNAL(validated(int,QMap<QString,QVariant>)), this, SLOT(setLogFile(int,QMap<QString,QVariant>)));
 	setupDialogShortcuts(logWindow, m_profile->getSettings());
 	logWindow->show();
 }
@@ -844,7 +844,7 @@ void OptionsWindow::addLogFile()
 void OptionsWindow::editLogFile(int index)
 {
 	auto *logWindow = new LogWindow(index, m_profile, this);
-	connect(logWindow, &LogWindow::validated, this, &OptionsWindow::setLogFile);
+	connect(logWindow, SIGNAL(validated(int,QMap<QString,QVariant>)), this, SLOT(setLogFile(int,QMap<QString,QVariant>)));
 	setupDialogShortcuts(logWindow, m_profile->getSettings());
 	logWindow->show();
 }
@@ -898,10 +898,10 @@ void OptionsWindow::showWebServices()
 	auto *mapperRemoveWebService = new QSignalMapper(this);
 	auto *mapperMoveUpWebService = new QSignalMapper(this);
 	auto *mapperMoveDownWebService = new QSignalMapper(this);
-	connect(mapperEditWebService, &QSignalMapper::mappedInt, this, &OptionsWindow::editWebService);
-	connect(mapperRemoveWebService, &QSignalMapper::mappedInt, this, &OptionsWindow::removeWebService);
-	connect(mapperMoveUpWebService, &QSignalMapper::mappedInt, this, &OptionsWindow::moveUpWebService);
-	connect(mapperMoveDownWebService, &QSignalMapper::mappedInt, this, &OptionsWindow::moveDownWebService);
+	connect(mapperEditWebService, SIGNAL(mapped(int)), this, SLOT(editWebService(int)));
+	connect(mapperRemoveWebService, SIGNAL(mapped(int)), this, SLOT(removeWebService(int)));
+	connect(mapperMoveUpWebService, SIGNAL(mapped(int)), this, SLOT(moveUpWebService(int)));
+	connect(mapperMoveDownWebService, SIGNAL(mapped(int)), this, SLOT(moveDownWebService(int)));
 
 	m_webServicesIds.clear();
 	for (int j = 0; j < m_webServices.count(); ++j) {
@@ -948,7 +948,7 @@ void OptionsWindow::showWebServices()
 void OptionsWindow::addWebService()
 {
 	auto *wsWindow = new WebServiceWindow(nullptr, this);
-	connect(wsWindow, &WebServiceWindow::validated, this, &OptionsWindow::setWebService);
+	connect(wsWindow, SIGNAL(validated(ReverseSearchEngine,QByteArray)), this, SLOT(setWebService(ReverseSearchEngine,QByteArray)));
 	setupDialogShortcuts(wsWindow, m_profile->getSettings());
 	wsWindow->show();
 }
@@ -957,7 +957,7 @@ void OptionsWindow::editWebService(int id)
 {
 	int pos = m_webServicesIds[id];
 	auto *wsWindow = new WebServiceWindow(&m_webServices[pos], this);
-	connect(wsWindow, &WebServiceWindow::validated, this, &OptionsWindow::setWebService);
+	connect(wsWindow, SIGNAL(validated(ReverseSearchEngine,QByteArray)), this, SLOT(setWebService(ReverseSearchEngine,QByteArray)));
 	setupDialogShortcuts(wsWindow, m_profile->getSettings());
 	wsWindow->show();
 }
@@ -1659,7 +1659,7 @@ void OptionsWindow::save()
 		settings->setValue("type", ptypes.at(ui->comboProxyType->currentIndex()));
 		QStringList hostNameTemp = ui->lineProxyHostName->text().split(':');
 		if (hostNameTemp.size() > 1 && hostNameTemp.last().toUShort() > 0) {
-			settings->setValue("hostName", hostNameTemp.mid(0, hostNameTemp.size() - 1).join(':'));
+			settings->setValue("hostName", hostNameTemp.mid(0, hostNameTemp.size() - 1).join(":"));
 			settings->setValue("port", hostNameTemp.last().toUShort());
 		} else {
 			settings->setValue("hostName", ui->lineProxyHostName->text());
@@ -1745,7 +1745,7 @@ void OptionsWindow::initButtonSettingPairs()
 		#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
 			QObject::connect(checker, &QCheckBox::checkStateChanged, this, &OptionsWindow::checkAllSpinners);
 		#else
-			QObject::connect(checker, &QCheckBox::stateChanged, this, &OptionsWindow::checkAllSpinners);
+			QObject::connect(checker, SIGNAL(stateChanged(int)), this, SLOT(checkAllSpinners()));
 		#endif
 		QObject::connect(positionSpinner, SIGNAL(valueChanged(int)), this, SLOT(checkAllSpinners()));
 	}

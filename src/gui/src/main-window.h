@@ -43,6 +43,11 @@ class MainWindow : public QMainWindow
 		~MainWindow() override;
 		Ui::MainWindow *ui;
 		Site *getSelectedSiteOrDefault();
+		// Qt4 has no QWidget::windowTitleChanged signal (added in Qt 5.1);
+		// it does send the underlying QEvent::WindowTitleChange that signal
+		// wraps, so watch for that on the tabs instead (see the
+		// installEventFilter calls where each tab is added).
+		bool eventFilter(QObject *watched, QEvent *event) override;
 
 	public slots:
 		// Menus
@@ -72,6 +77,11 @@ class MainWindow : public QMainWindow
 		void addTabs();
 		void tabTitleChanged();
 		void updateTabTitle(QWidget*);
+		// Overload matching SearchTab::titleChanged(SearchTab*)'s exact
+		// parameter type - old-style SIGNAL()/SLOT() macros match by exact
+		// normalized text, and SearchTab* vs. QWidget* is a silent runtime
+		// no-op, not a compile error, despite SearchTab being a QWidget.
+		void updateTabTitle(SearchTab*);
 		void tabClosed(SearchTab*);
 		void restoreLastClosedTab();
 		void currentTabChanged(int);

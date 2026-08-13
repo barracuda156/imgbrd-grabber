@@ -78,7 +78,7 @@ void SiteWindow::accept()
 					const int reply = QMessageBox::question(this, windowTitle(), tr("A source supporting '%1' has been found in the registry '%2': '%3'. Install it?").arg(domain, sourceRegistry->name(), source.name), QMessageBox::Yes | QMessageBox::No);
 					if (reply == QMessageBox::Yes) {
 						auto *sourceImporter = new SourceImporter(m_profile, this);
-						connect(sourceImporter, &SourceImporter::finished, this, &SiteWindow::sourceImported);
+						connect(sourceImporter, SIGNAL(finished(SourceImporter::ImportResult,QList<Source*>)), this, SLOT(sourceImported(SourceImporter::ImportResult,QList<Source*>)));
 						sourceImporter->load(sourceRegistry->url() + source.slug + ".zip");
 						return;
 					}
@@ -91,8 +91,8 @@ void SiteWindow::accept()
 		ui->progressBar->show();
 
 		SourceGuesser sourceGuesser(m_url, m_sources, this);
-		connect(&sourceGuesser, &SourceGuesser::progress, ui->progressBar, &QProgressBar::setValue);
-		connect(&sourceGuesser, &SourceGuesser::finished, this, &SiteWindow::finish);
+		connect(&sourceGuesser, SIGNAL(progress(int)), ui->progressBar, SLOT(setValue(int)));
+		connect(&sourceGuesser, SIGNAL(finished(Source*)), this, SLOT(finish(Source*)));
 		sourceGuesser.start();
 
 		return;

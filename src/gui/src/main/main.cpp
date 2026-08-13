@@ -85,7 +85,7 @@ int main(int argc, char *argv[])
 		QNetworkRequest request(QUrl("http://127.0.0.1:58923/" + QString(argv[2])));
 
 		QEventLoop loop;
-		QObject::connect(&manager, &QNetworkAccessManager::finished, &loop, &QEventLoop::quit);
+		QObject::connect(&manager, SIGNAL(finished(QNetworkReply*)), &loop, SLOT(quit()));
 		manager.get(request);
 		loop.exec();
 
@@ -174,8 +174,8 @@ int main(int argc, char *argv[])
 		bool shouldQuit = false;
 		auto *updateDialog = new UpdateDialog(&shouldQuit);
 		auto *el = new QEventLoop();
-		QObject::connect(updateDialog, &UpdateDialog::noUpdateAvailable, el, &QEventLoop::quit);
-		QObject::connect(updateDialog, &UpdateDialog::rejected, el, &QEventLoop::quit);
+		QObject::connect(updateDialog, SIGNAL(noUpdateAvailable()), el, SLOT(quit()));
+		QObject::connect(updateDialog, SIGNAL(rejected()), el, SLOT(quit()));
 
 		updateDialog->checkForUpdates();
 		el->exec();

@@ -32,7 +32,13 @@ class SourceImporter : public QObject
 		Source *importSource(const QString &path);
 
 	signals:
-		void finished(ImportResult result, QList<Source*> sources);
+		// Qualified (even though ImportResult is already in scope here) so
+		// this matches connect() call sites outside the class, the same
+		// convention PageApi::LoadResult/TagApiBase::LoadResult already use -
+		// old-style SIGNAL()/SLOT() macros match by exact normalized text,
+		// and an unqualified vs. qualified spelling mismatch is a silent
+		// runtime no-op, not a compile error.
+		void finished(SourceImporter::ImportResult result, QList<Source*> sources);
 
 	private:
 		Profile *m_profile;

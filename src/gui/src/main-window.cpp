@@ -90,7 +90,7 @@ void MainWindow::init(const QStringList &args, const QMap<QString, QString> &par
 	if (m_settings->value("Log/show", true).toBool()) {
 		m_logTab = new LogTab(this);
 		ui->tabWidget->addTab(m_logTab, m_logTab->windowTitle());
-		connect(m_logTab, &QWidget::windowTitleChanged, this, &MainWindow::tabTitleChanged);
+		m_logTab->installEventFilter(this);
 	}
 
 	logSystemInformation(m_profile);
@@ -175,7 +175,7 @@ void MainWindow::init(const QStringList &args, const QMap<QString, QString> &par
 	// System tray icon
 	if (m_settings->value("Monitoring/enableTray", false).toBool()) {
 		auto *quitAction = new QAction(tr("&Quit"), this);
-		connect(quitAction, &QAction::triggered, this, &MainWindow::trayClose);
+		connect(quitAction, SIGNAL(triggered(bool)), this, SLOT(trayClose()));
 
 		auto *trayIconMenu = new QMenu(this);
 		trayIconMenu->addAction(quitAction);
@@ -185,8 +185,8 @@ void MainWindow::init(const QStringList &args, const QMap<QString, QString> &par
 		m_trayIcon->setIcon(windowIcon());
 		m_trayIcon->show();
 
-		connect(m_trayIcon, &QSystemTrayIcon::activated, this, &MainWindow::trayIconActivated);
-		connect(m_trayIcon, &QSystemTrayIcon::messageClicked, this, &MainWindow::trayMessageClicked);
+		connect(m_trayIcon, SIGNAL(activated(QSystemTrayIcon::ActivationReason)), this, SLOT(trayIconActivated(QSystemTrayIcon::ActivationReason)));
+		connect(m_trayIcon, SIGNAL(messageClicked()), this, SLOT(trayMessageClicked()));
 	} else {
 		m_trayIcon = nullptr;
 	}
@@ -195,51 +195,51 @@ void MainWindow::init(const QStringList &args, const QMap<QString, QString> &par
 		ui->actionClosetab->setShortcut(getKeySequence(m_settings, "keyCloseTab", Qt::CTRL | Qt::Key_W));
 
 		auto *actionFocusSearch = new QShortcut(getKeySequence(m_settings, "keyFocusSearch", Qt::CTRL | Qt::Key_L), this);
-			connect(actionFocusSearch, &QShortcut::activated, this, &MainWindow::focusSearch);
+			connect(actionFocusSearch, SIGNAL(activated()), this, SLOT(focusSearch()));
 
 		auto *actionPrevTab = new QShortcut(getKeySequence(m_settings, "keyPrevTab", Qt::CTRL | Qt::Key_PageDown), this);
-			connect(actionPrevTab, &QShortcut::activated, this, &MainWindow::tabPrev);
+			connect(actionPrevTab, SIGNAL(activated()), this, SLOT(tabPrev()));
 		auto *actionNextTab = new QShortcut(getKeySequence(m_settings, "keyNextTab", Qt::CTRL | Qt::Key_PageUp), this);
-			connect(actionNextTab, &QShortcut::activated, this, &MainWindow::tabNext);
+			connect(actionNextTab, SIGNAL(activated()), this, SLOT(tabNext()));
 
 		ui->actionAddtab->setShortcut(getKeySequence(m_settings, "keyNewTab", QKeySequence::AddTab, Qt::CTRL | Qt::Key_T));
 		ui->actionQuit->setShortcut(getKeySequence(m_settings, "keyQuit", QKeySequence::Quit, Qt::CTRL | Qt::Key_Q));
 		ui->actionFolder->setShortcut(getKeySequence(m_settings, "keyBrowseSave", QKeySequence::Open, Qt::CTRL | Qt::Key_O));
 	m_settings->endGroup();
 
-	connect(ui->actionQuit, &QAction::triggered, this, &QMainWindow::close);
-	connect(ui->actionAboutQt, &QAction::triggered, qApp, &QApplication::aboutQt);
+	connect(ui->actionQuit, SIGNAL(triggered(bool)), this, SLOT(close()));
+	connect(ui->actionAboutQt, SIGNAL(triggered(bool)), qApp, SLOT(aboutQt()));
 
 	// "Settings" dock
 	m_settingsDock = new SettingsDock(m_profile, this);
-	connect(this, &MainWindow::tabChanged, m_settingsDock, &SettingsDock::tabChanged);
+	connect(this, SIGNAL(tabChanged(SearchTab*)), m_settingsDock, SLOT(tabChanged(SearchTab*)));
 	ui->dockSettingsLayout->addWidget(m_settingsDock);
 
 	// "Favorites" dock
 	auto *favoritesDock = new FavoritesDock(m_profile, this);
-	connect(favoritesDock, &FavoritesDock::open, this, &MainWindow::loadTagNoTab);
-	connect(favoritesDock, &FavoritesDock::openInNewTab, this, &MainWindow::loadTagTab);
-	connect(this, &MainWindow::tabChanged, favoritesDock, &FavoritesDock::tabChanged);
+	connect(favoritesDock, SIGNAL(open(QString)), this, SLOT(loadTagNoTab(QString)));
+	connect(favoritesDock, SIGNAL(openInNewTab(QString)), this, SLOT(loadTagTab(QString)));
+	connect(this, SIGNAL(tabChanged(SearchTab*)), favoritesDock, SLOT(tabChanged(SearchTab*)));
 	ui->dockFavoritesLayout->addWidget(favoritesDock);
 
 	// "Keep for later" dock
 	auto *kflDock = new KeepForLaterDock(m_profile, this);
-	connect(kflDock, &KeepForLaterDock::open, this, &MainWindow::loadTagNoTab);
-	connect(kflDock, &KeepForLaterDock::openInNewTab, this, &MainWindow::loadTagTab);
-	connect(this, &MainWindow::tabChanged, kflDock, &KeepForLaterDock::tabChanged);
+	connect(kflDock, SIGNAL(open(QString)), this, SLOT(loadTagNoTab(QString)));
+	connect(kflDock, SIGNAL(openInNewTab(QString)), this, SLOT(loadTagTab(QString)));
+	connect(this, SIGNAL(tabChanged(SearchTab*)), kflDock, SLOT(tabChanged(SearchTab*)));
 	ui->dockKflLayout->addWidget(kflDock);
 
 	// "Wiki" dock
 	auto *wikiDock = new WikiDock(this);
-	connect(wikiDock, &WikiDock::open, this, &MainWindow::loadTagNoTab);
-	connect(this, &MainWindow::tabChanged, wikiDock, &WikiDock::tabChanged);
+	connect(wikiDock, SIGNAL(open(QString)), this, SLOT(loadTagNoTab(QString)));
+	connect(this, SIGNAL(tabChanged(SearchTab*)), wikiDock, SLOT(tabChanged(SearchTab*)));
 	ui->dockWikiLayout->addWidget(wikiDock);
 
 	// "Tags" dock
 	auto *tagsDock = new TagsDock(m_profile, this);
-	connect(tagsDock, &TagsDock::open, this, &MainWindow::loadTagNoTab);
-	connect(tagsDock, &TagsDock::openInNewTab, this, &MainWindow::loadTagTab);
-	connect(this, &MainWindow::tabChanged, tagsDock, &TagsDock::tabChanged);
+	connect(tagsDock, SIGNAL(open(QString)), this, SLOT(loadTagNoTab(QString)));
+	connect(tagsDock, SIGNAL(openInNewTab(QString)), this, SLOT(loadTagTab(QString)));
+	connect(this, SIGNAL(tabChanged(SearchTab*)), tagsDock, SLOT(tabChanged(SearchTab*)));
 	ui->dockTagsLayout->addWidget(tagsDock);
 
 	// Action on first load
@@ -272,7 +272,7 @@ void MainWindow::init(const QStringList &args, const QMap<QString, QString> &par
 
 	// Tab bar context menu
 	ui->tabWidget->tabBar()->setContextMenuPolicy(Qt::CustomContextMenu);
-	connect(ui->tabWidget->tabBar(), &QTabBar::customContextMenuRequested, this, &MainWindow::tabContextMenuRequested);
+	connect(ui->tabWidget->tabBar(), SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(tabContextMenuRequested(QPoint)));
 
 	// Monitors tab
 	m_monitoringCenter = new MonitoringCenter(m_profile, m_downloadQueue, this);
@@ -284,19 +284,19 @@ void MainWindow::init(const QStringList &args, const QMap<QString, QString> &par
 	});
 	m_monitorsTab = new MonitorsTab(m_profile, m_profile->monitorManager(), m_monitoringCenter, this);
 	ui->tabWidget->insertTab(m_tabs.size(), m_monitorsTab, m_monitorsTab->windowTitle());
-	connect(m_monitorsTab, &QWidget::windowTitleChanged, this, &MainWindow::tabTitleChanged);
+	m_monitorsTab->installEventFilter(this);
 	ui->tabWidget->setCurrentIndex(0);
 
 	// Downloads tab
 	m_downloadsTab = new DownloadsTab(m_profile, m_downloadQueue, this);
 	ui->tabWidget->insertTab(m_tabs.size(), m_downloadsTab, m_downloadsTab->windowTitle());
-	connect(m_downloadsTab, &QWidget::windowTitleChanged, this, &MainWindow::tabTitleChanged);
-	connect(m_monitorsTab, &MonitorsTab::batchAddGroup, m_downloadsTab, &DownloadsTab::batchAddGroup);
+	m_downloadsTab->installEventFilter(this);
+	connect(m_monitorsTab, SIGNAL(batchAddGroup(DownloadQueryGroup)), m_downloadsTab, SLOT(batchAddGroup(DownloadQueryGroup)));
 	ui->tabWidget->setCurrentIndex(0);
 
 	// "File" actions to load/save downloads list
-	connect(ui->actionSaveDownloadsList, &QAction::triggered, m_downloadsTab, &DownloadsTab::saveFile);
-	connect(ui->actionLoadDownloadsList, &QAction::triggered, m_downloadsTab, &DownloadsTab::loadFile);
+	connect(ui->actionSaveDownloadsList, SIGNAL(triggered(bool)), m_downloadsTab, SLOT(saveFile()));
+	connect(ui->actionLoadDownloadsList, SIGNAL(triggered(bool)), m_downloadsTab, SLOT(loadFile()));
 
 	// Restore download lists
 	if (m_restore) {
@@ -305,10 +305,10 @@ void MainWindow::init(const QStringList &args, const QMap<QString, QString> &par
 
 	// Favorites tab
 	m_favoritesTab = new FavoritesTab(m_profile, m_downloadQueue, this);
-	connect(m_favoritesTab, &SearchTab::batchAddGroup, m_downloadsTab, &DownloadsTab::batchAddGroup);
+	connect(m_favoritesTab, SIGNAL(batchAddGroup(DownloadQueryGroup)), m_downloadsTab, SLOT(batchAddGroup(DownloadQueryGroup)));
 	connect(m_favoritesTab, SIGNAL(batchAddUnique(DownloadQueryImage)), m_downloadsTab, SLOT(batchAddUnique(DownloadQueryImage)));
-	connect(m_favoritesTab, &SearchTab::titleChanged, this, &MainWindow::updateTabTitle);
-	connect(m_favoritesTab, &SearchTab::changed, this, &MainWindow::updateTabs);
+	connect(m_favoritesTab, SIGNAL(titleChanged(SearchTab*)), this, SLOT(updateTabTitle(SearchTab*)));
+	connect(m_favoritesTab, SIGNAL(changed(SearchTab*)), this, SLOT(updateTabs()));
 	ui->tabWidget->insertTab(m_tabs.size(), m_favoritesTab, m_favoritesTab->windowTitle());
 	ui->tabWidget->setCurrentIndex(0);
 	favoritesDock->tabChanged(m_favoritesTab);
@@ -355,7 +355,7 @@ void MainWindow::init(const QStringList &args, const QMap<QString, QString> &par
 		}
 
 		Site *site = sites.value(key);
-		connect(site, &Site::loggedIn, this, &MainWindow::initialLoginsFinished);
+		connect(site, SIGNAL(loggedIn(Site*,Site::LoginResult)), this, SLOT(initialLoginsFinished()));
 		m_selectedSites.append(site);
 	}
 
@@ -395,14 +395,14 @@ void MainWindow::parseArgs(const QStringList &args, const QMap<QString, QString>
 	tags.append(args);
 	tags.append(params.value("tags").split(' ', Qt::SkipEmptyParts));
 	if (!tags.isEmpty() || m_settings->value("start", "restore").toString() == "firstpage") {
-		loadTag(tags.join(' '), true, false, false);
+		loadTag(tags.join(" "), true, false, false);
 	}
 }
 
 void MainWindow::initialLoginsFinished()
 {
 	auto *site = qobject_cast<Site*>(sender());
-	disconnect(site, &Site::loggedIn, this, &MainWindow::initialLoginsFinished);
+	disconnect(site, SIGNAL(loggedIn(Site*,Site::LoginResult)), this, SLOT(initialLoginsFinished()));
 
 	m_waitForLogin--;
 	if (m_waitForLogin != 0) {
@@ -479,9 +479,9 @@ void MainWindow::onFirstLoad()
 
 	// Open startup window
 	auto *swin = new StartWindow(m_profile, this);
-	connect(swin, &StartWindow::languageChanged, &m_languageLoader, &LanguageLoader::setLanguage);
-	connect(swin, &StartWindow::settingsChanged, m_settingsDock, &SettingsDock::reset);
-	connect(swin, &StartWindow::sourceChanged, this, &MainWindow::setSource);
+	connect(swin, SIGNAL(languageChanged(QString,bool)), &m_languageLoader, SLOT(setLanguage(QString,bool)));
+	connect(swin, SIGNAL(settingsChanged()), m_settingsDock, SLOT(reset()));
+	connect(swin, SIGNAL(sourceChanged(QString)), this, SLOT(setSource(QString)));
 	swin->show();
 }
 
@@ -523,11 +523,11 @@ void MainWindow::addSearchTab(SearchTab *w, bool background, bool save, SearchTa
 		w->setColumns(source->columns());
 		w->setPostFilter(source->postFilter());
 	}
-	connect(w, &SearchTab::batchAddGroup, m_downloadsTab, &DownloadsTab::batchAddGroup);
+	connect(w, SIGNAL(batchAddGroup(DownloadQueryGroup)), m_downloadsTab, SLOT(batchAddGroup(DownloadQueryGroup)));
 	connect(w, SIGNAL(batchAddUnique(DownloadQueryImage)), m_downloadsTab, SLOT(batchAddUnique(DownloadQueryImage)));
-	connect(w, &SearchTab::titleChanged, this, &MainWindow::updateTabTitle);
-	connect(w, &SearchTab::changed, this, &MainWindow::updateTabs);
-	connect(w, &SearchTab::closed, this, &MainWindow::tabClosed);
+	connect(w, SIGNAL(titleChanged(SearchTab*)), this, SLOT(updateTabTitle(SearchTab*)));
+	connect(w, SIGNAL(changed(SearchTab*)), this, SLOT(updateTabs()));
+	connect(w, SIGNAL(closed(SearchTab*)), this, SLOT(tabClosed(SearchTab*)));
 
 	QString title = w->windowTitle();
 	if (title.isEmpty()) {
@@ -543,7 +543,7 @@ void MainWindow::addSearchTab(SearchTab *w, bool background, bool save, SearchTa
 	auto *closeTab = new QPushButton(QIcon(":/images/close.png"), "", this);
 		closeTab->setFlat(true);
 		closeTab->resize(QSize(8, 8));
-		connect(closeTab, &QPushButton::clicked, w, &SearchTab::close);
+		connect(closeTab, SIGNAL(clicked(bool)), w, SLOT(close()));
 		ui->tabWidget->findChild<QTabBar*>()->setTabButton(index, QTabBar::RightSide, closeTab);
 
 	if (!background) {
@@ -598,6 +598,16 @@ void MainWindow::tabTitleChanged()
 		updateTabTitle(widget);
 	}
 }
+bool MainWindow::eventFilter(QObject *watched, QEvent *event)
+{
+	if (event->type() == QEvent::WindowTitleChange) {
+		QWidget *widget = qobject_cast<QWidget*>(watched);
+		if (widget != nullptr) {
+			updateTabTitle(widget);
+		}
+	}
+	return QMainWindow::eventFilter(watched, event);
+}
 void MainWindow::updateTabTitle(QWidget *widget)
 {
 	SearchTab *tab = qobject_cast<SearchTab*>(widget);
@@ -607,6 +617,10 @@ void MainWindow::updateTabTitle(QWidget *widget)
 	if (newText != oldText) {
 		ui->tabWidget->setTabText(index, newText);
 	}
+}
+void MainWindow::updateTabTitle(SearchTab *tab)
+{
+	updateTabTitle(static_cast<QWidget*>(tab));
 }
 void MainWindow::updateTabs()
 {
@@ -832,9 +846,9 @@ void MainWindow::options()
 	log(QStringLiteral("Opening options window..."), Logger::Debug);
 
 	auto *options = new OptionsWindow(m_profile, m_themeLoader, this);
-	connect(options, &OptionsWindow::languageChanged, &m_languageLoader, &LanguageLoader::setLanguage);
-	connect(options, &OptionsWindow::settingsChanged, m_settingsDock, &SettingsDock::reset);
-	connect(options, &QDialog::accepted, this, &MainWindow::optionsClosed);
+	connect(options, SIGNAL(languageChanged(QString,bool)), &m_languageLoader, SLOT(setLanguage(QString,bool)));
+	connect(options, SIGNAL(settingsChanged()), m_settingsDock, SLOT(reset()));
+	connect(options, SIGNAL(accepted()), this, SLOT(optionsClosed()));
 	options->show();
 
 	DONE();
@@ -1039,7 +1053,7 @@ void MainWindow::dropEvent(QDropEvent *event)
 		if (isUrl(url)) {
 			QEventLoop loopLoad;
 			NetworkReply *reply = m_networkManager.get(QNetworkRequest(QUrl(url)));
-			connect(reply, &NetworkReply::finished, &loopLoad, &QEventLoop::quit);
+			connect(reply, SIGNAL(finished()), &loopLoad, SLOT(quit()));
 			loopLoad.exec();
 
 			if (reply->error() == NetworkReply::NetworkError::NoError) {

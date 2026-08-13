@@ -48,7 +48,7 @@ DownloadsTab::DownloadsTab(Profile *profile, DownloadQueue *downloadQueue, MainW
 	ui->tableBatchGroups->setModel(m_groupBatchsModel);
 	ui->tableBatchGroups->setItemDelegate(new ProgressBarDelegate(m_groupBatchsModel));
 	ui->tableBatchGroups->setStyle(new FullWidthDropProxyStyle(ui->tableBatchGroups->style()));
-	connect(m_groupBatchsModel, &DownloadGroupTableModel::dataChanged, this, &DownloadsTab::saveLinkListLater);
+	connect(m_groupBatchsModel, SIGNAL(dataChanged(QModelIndex,QModelIndex)), this, SLOT(saveLinkListLater()));
 
 	m_batchsModel = new DownloadImageTableModel(m_batchs, this);
 	ui->tableBatchUniques->setModel(m_batchsModel);
@@ -61,18 +61,18 @@ DownloadsTab::DownloadsTab(Profile *profile, DownloadQueue *downloadQueue, MainW
 
 	auto *actionDeleteBatchGroups = new QShortcut(QKeySequence::Delete, ui->tableBatchGroups);
 	actionDeleteBatchGroups->setContext(Qt::WidgetWithChildrenShortcut);
-	connect(actionDeleteBatchGroups, &QShortcut::activated, this, &DownloadsTab::batchClearSelGroups);
+	connect(actionDeleteBatchGroups, SIGNAL(activated()), this, SLOT(batchClearSelGroups()));
 
 	auto *actionDeleteBatchUniques = new QShortcut(QKeySequence::Delete, ui->tableBatchUniques);
 	actionDeleteBatchUniques->setContext(Qt::WidgetWithChildrenShortcut);
-	connect(actionDeleteBatchUniques, &QShortcut::activated, this, &DownloadsTab::batchClearSelUniques);
+	connect(actionDeleteBatchUniques, SIGNAL(activated()), this, SLOT(batchClearSelUniques()));
 
-	connect(m_profile, &Profile::siteDeleted, this, &DownloadsTab::siteDeleted);
+	connect(m_profile, SIGNAL(siteDeleted(Site*)), this, SLOT(siteDeleted(Site*)));
 
 	m_saveLinkList = new QTimer(this);
 	m_saveLinkList->setInterval(100);
 	m_saveLinkList->setSingleShot(true);
-	connect(m_saveLinkList, &QTimer::timeout, this, &DownloadsTab::saveLinkListDefault);
+	connect(m_saveLinkList, SIGNAL(timeout()), this, SLOT(saveLinkListDefault()));
 
 	m_finishedSoundEffect.setSource(QUrl(":/sounds/finished.wav"));
 }
@@ -302,7 +302,7 @@ void DownloadsTab::batchMoveToBottom()
 void DownloadsTab::addGroup()
 {
 	auto *addGroupWindow = new AddGroupWindow(m_parent->getSelectedSiteOrDefault(), m_profile, this);
-	connect(addGroupWindow, &AddGroupWindow::sendData, this, &DownloadsTab::batchAddGroup);
+	connect(addGroupWindow, SIGNAL(sendData(DownloadQueryGroup)), this, SLOT(batchAddGroup(DownloadQueryGroup)));
 	addGroupWindow->show();
 }
 void DownloadsTab::addUnique()
@@ -491,9 +491,9 @@ void DownloadsTab::getAll(bool all)
 
 	if (m_progressDialog == nullptr) {
 		m_progressDialog = new BatchWindow(m_profile->getSettings(), this);
-		connect(m_progressDialog, &BatchWindow::paused, this, &DownloadsTab::getAllPause);
-		connect(m_progressDialog, &BatchWindow::rejected, this, &DownloadsTab::getAllCancel);
-		connect(m_progressDialog, &BatchWindow::skipped, this, &DownloadsTab::getAllSkip);
+		connect(m_progressDialog, SIGNAL(paused()), this, SLOT(getAllPause()));
+		connect(m_progressDialog, SIGNAL(rejected()), this, SLOT(getAllCancel()));
+		connect(m_progressDialog, SIGNAL(skipped()), this, SLOT(getAllSkip()));
 	}
 
 	// Reinitialize variables
@@ -650,7 +650,7 @@ void DownloadsTab::getAllLogin()
 	m_progressDialog->setCurrentMax(m_getAllLogins.count());
 
 	for (Site *site : m_getAllLogins) {
-		connect(site, &Site::loggedIn, this, &DownloadsTab::getAllFinishedLogin, Qt::QueuedConnection);
+		connect(site, SIGNAL(loggedIn(Site*,Site::LoginResult)), this, SLOT(getAllFinishedLogin(Site*,Site::LoginResult)), Qt::QueuedConnection);
 		site->login();
 	}
 }
@@ -681,7 +681,7 @@ void DownloadsTab::getAllFinishedLogins()
 		total += b.total;
 
 		auto *packLoader = new PackLoader(m_profile, b, usePacking ? imagesPerPack : -1, this);
-		connect(packLoader, &PackLoader::finishedPage, this, &DownloadsTab::getAllFinishedPage);
+		connect(packLoader, SIGNAL(finishedPage(Page*)), this, SLOT(getAllFinishedPage(Page*)));
 		m_waitingPackLoaders.enqueue(packLoader);
 	}
 
@@ -798,8 +798,8 @@ void DownloadsTab::getAllImages()
 
 		// We add the image
 		m_progressDialog->addImage(img->url(), siteId, img->fileSize());
-		connect(img.data(), &Image::urlChanged, m_progressDialog, &BatchWindow::imageUrlChanged);
-		connect(img.data(), &Image::urlChanged, this, &DownloadsTab::imageUrlChanged);
+		connect(img.data(), SIGNAL(urlChanged(QUrl,QUrl)), m_progressDialog, SLOT(imageUrlChanged(QUrl,QUrl)));
+		connect(img.data(), SIGNAL(urlChanged(QUrl,QUrl)), this, SLOT(imageUrlChanged(QUrl,QUrl)));
 	}
 
 	// Set some values on the batch window
@@ -945,8 +945,8 @@ void DownloadsTab::getAllGetImage(const BatchDownloadImage &download, int siteId
 	if (!getBlacklisted) {
 		imgDownloader->setBlacklist(&m_profile->getBlacklist());
 	}
-	connect(imgDownloader, &ImageDownloader::saved, this, &DownloadsTab::getAllGetImageSaved, Qt::UniqueConnection);
-	connect(imgDownloader, &ImageDownloader::downloadProgress, this, &DownloadsTab::getAllProgress, Qt::UniqueConnection);
+	connect(imgDownloader, SIGNAL(saved(QSharedPointer<Image>,QList<ImageSaveResult>)), this, SLOT(getAllGetImageSaved(QSharedPointer<Image>,QList<ImageSaveResult>)), Qt::UniqueConnection);
+	connect(imgDownloader, SIGNAL(downloadProgress(QSharedPointer<Image>,qint64,qint64)), this, SLOT(getAllProgress(QSharedPointer<Image>,qint64,qint64)), Qt::UniqueConnection);
 	m_getAllImageDownloaders[img] = imgDownloader;
 	imgDownloader->save();
 }

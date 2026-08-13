@@ -41,7 +41,7 @@ SearchTab::SearchTab(Profile *profile, DownloadQueue *downloadQueue, MainWindow 
 
 	// Checkboxes
 	m_checkboxesSignalMapper = new QSignalMapper(this);
-	connect(m_checkboxesSignalMapper, &QSignalMapper::mappedString, this, &SearchTab::toggleSource);
+	connect(m_checkboxesSignalMapper, SIGNAL(mapped(QString)), this, SLOT(toggleSource(QString)));
 
 	// Modifiers
 	for (auto it = m_sites.constBegin(); it != m_sites.constEnd(); ++it) {
@@ -69,11 +69,11 @@ void SearchTab::init()
 	}
 
 	if (infinite == "scroll") {
-		connect(ui_scrollAreaResults, &VerticalScrollArea::endOfScrollReached, this, &SearchTab::endlessLoad);
+		connect(ui_scrollAreaResults, SIGNAL(endOfScrollReached()), this, SLOT(endlessLoad()));
 	}
 
 	if (infinite != "disabled" && ui_checkMergeResults != nullptr) {
-		connect(ui_checkMergeResults, &QCheckBox::toggled, this, &SearchTab::setMergeResultsMode);
+		connect(ui_checkMergeResults, SIGNAL(toggled(bool)), this, SLOT(setMergeResultsMode(bool)));
 	}
 
 	// Fill post-filter explicitely if necessary
@@ -314,8 +314,8 @@ void SearchTab::clear()
 TextEdit *SearchTab::createAutocomplete()
 {
 	auto *ret = new TextEdit(m_profile, this);
-	connect(ret, &TextEdit::returnPressed, this, &SearchTab::load);
-	connect(ret, &TextEdit::addedFavorite, this, &SearchTab::setFavoriteImage);
+	connect(ret, SIGNAL(returnPressed()), this, SLOT(load()));
+	connect(ret, SIGNAL(addedFavorite(QString)), this, SLOT(setFavoriteImage(QString)));
 
 	// Add auto-complete if necessary
 	if (m_settings->value("autocompletion", true).toBool()) {
@@ -865,7 +865,7 @@ void SearchTab::thumbnailContextMenu(QMenu *menu, const QSharedPointer<Image> &i
 	// Save selected
 	if (!m_selectedImagesPtrs.empty()) {
 		auto *actionSaveSelected = new QAction(QIcon(":/images/icons/save.png"), tr("Save selected"), menu);
-		connect(actionSaveSelected, &QAction::triggered, this, &SearchTab::contextSaveSelected);
+		connect(actionSaveSelected, SIGNAL(triggered(bool)), this, SLOT(contextSaveSelected()));
 		menu->insertAction(first, actionSaveSelected);
 	}
 }
@@ -952,7 +952,7 @@ void SearchTab::addResultsImage(const QSharedPointer<Image> &img, Page *page, bo
 	FixedSizeGridLayout *layout = m_layouts[layoutKey];
 	layout->insertWidget(relativePosition, widget);
 
-	connect(preview, &ImagePreview::finished, this, &SearchTab::finishedLoadingPreview);
+	connect(preview, SIGNAL(finished()), this, SLOT(finishedLoadingPreview()));
 	connect(preview, &ImagePreview::clicked, [this, absolutePosition]() { this->openImage(absolutePosition); });
 	connect(preview, &ImagePreview::toggled, [this, absolutePosition](bool toggle, bool range) { this->toggleImage(absolutePosition, toggle, range); });
 	preview->load();
@@ -964,7 +964,7 @@ void SearchTab::addHistory(const SearchQuery &query, int page, int ipp, int cols
 	if (!query.gallery.isNull()) {
 		history["gallery"] = query.gallery->name();
 	} else {
-		history["tags"] = query.tags.join(' ');
+		history["tags"] = query.tags.join(" ");
 	}
 	history["page"] = QString::number(page);
 	history["ipp"] = QString::number(ipp);
@@ -1386,9 +1386,9 @@ void SearchTab::loadPage()
 		// Load results
 		const QStringList postFiltering = postFilter(true);
 		Page *page = new Page(m_profile, site, m_sites.values(), query, currentPage, perPage, postFiltering, false, this, 0, m_lastPageInformation);
-		connect(page, &Page::finishedLoading, this, &SearchTab::finishedLoading);
-		connect(page, &Page::failedLoading, this, &SearchTab::failedLoading);
-		connect(page, &Page::httpsRedirect, this, &SearchTab::httpsRedirect);
+		connect(page, SIGNAL(finishedLoading(Page*)), this, SLOT(finishedLoading(Page*)));
+		connect(page, SIGNAL(failedLoading(Page*)), this, SLOT(failedLoading(Page*)));
+		connect(page, SIGNAL(httpsRedirect(Page*)), this, SLOT(httpsRedirect(Page*)));
 
 		// Skip invalid pages
 		if (!page->isValid()) {
@@ -1419,7 +1419,7 @@ void SearchTab::loadPage()
 
 		// Load tags if necessary
 		if (m_settings->value("useregexfortags", true).toBool()) {
-			connect(page, &Page::finishedLoadingTags, this, &SearchTab::finishedLoadingTags);
+			connect(page, SIGNAL(finishedLoadingTags(Page*)), this, SLOT(finishedLoadingTags(Page*)));
 			page->loadTags();
 		}
 
@@ -1542,7 +1542,7 @@ void SearchTab::setImagesPerPage(int ipp)
 void SearchTab::setColumns(int columns)
 { ui_spinColumns->setValue(columns); }
 void SearchTab::setPostFilter(const QStringList &postFilter)
-{ m_postFiltering->setText(postFilter.join(' ')); }
+{ m_postFiltering->setText(postFilter.join(" ")); }
 
 int SearchTab::imagesPerPage() const
 { return ui_spinImagesPerPage->value(); }

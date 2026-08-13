@@ -25,7 +25,7 @@ TextEdit::TextEdit(Profile *profile, QWidget *parent)
 	setFixedHeight(sizeHint().height());
 	setContextMenuPolicy(Qt::CustomContextMenu);
 	setAcceptRichText(false);
-	connect(this, &QTextEdit::customContextMenuRequested, this, &TextEdit::openCustomContextMenu);
+	connect(this, SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(openCustomContextMenu(QPoint)));
 	new SearchSyntaxHighlighter(true, document(), m_profile);
 }
 
@@ -194,7 +194,7 @@ void TextEdit::openCustomContextMenu(const QPoint &pos)
 		auto *favs = new QMenu(tr("Favorites"), menu);
 			auto *favsGroup = new QActionGroup(favs);
 				favsGroup->setExclusive(true);
-				connect(favsGroup, &QActionGroup::triggered, this, &TextEdit::insertFav);
+				connect(favsGroup, SIGNAL(triggered(QAction*)), this, SLOT(insertFav(QAction*)));
 				for (const Favorite &fav : qAsConst(m_favorites)) {
 					favsGroup->addAction(fav.getName());
 				}
@@ -213,7 +213,7 @@ void TextEdit::openCustomContextMenu(const QPoint &pos)
 		auto *vils = new QMenu(tr("Kept for later"), menu);
 			auto *vilsGroup = new QActionGroup(vils);
 				vilsGroup->setExclusive(true);
-				connect(vilsGroup, &QActionGroup::triggered, this, &TextEdit::insertFav);
+				connect(vilsGroup, SIGNAL(triggered(QAction*)), this, SLOT(insertFav(QAction*)));
 				for (const QString &viewItLater : qAsConst(m_viewItLater)) {
 					vilsGroup->addAction(viewItLater);
 				}
@@ -231,7 +231,7 @@ void TextEdit::openCustomContextMenu(const QPoint &pos)
 		auto *ratings = new QMenu(tr("Ratings"), menu);
 			auto *ratingsGroup = new QActionGroup(favs);
 				ratingsGroup->setExclusive(true);
-				connect(ratingsGroup, &QActionGroup::triggered, this, &TextEdit::insertFav);
+				connect(ratingsGroup, SIGNAL(triggered(QAction*)), this, SLOT(insertFav(QAction*)));
 					ratingsGroup->addAction(QIcon(":/images/ratings/general.png"), "rating:general");
 					ratingsGroup->addAction(QIcon(":/images/ratings/safe.png"), "rating:safe");
 					ratingsGroup->addAction(QIcon(":/images/ratings/questionable.png"), "rating:questionable");
@@ -242,7 +242,7 @@ void TextEdit::openCustomContextMenu(const QPoint &pos)
 		auto *sortings = new QMenu(tr("Sortings"), menu);
 			auto *sortingsGroup = new QActionGroup(favs);
 				sortingsGroup->setExclusive(true);
-				connect(sortingsGroup, &QActionGroup::triggered, this, &TextEdit::insertFav);
+				connect(sortingsGroup, SIGNAL(triggered(QAction*)), this, SLOT(insertFav(QAction*)));
 					sortingsGroup->addAction(QIcon(":/images/sortings/change.png"), "order:change");
 					sortingsGroup->addAction(QIcon(":/images/sortings/change.png"), "order:change_desc");
 					sortingsGroup->addAction(QIcon(":/images/icons/favorite.png"), "order:favcount");

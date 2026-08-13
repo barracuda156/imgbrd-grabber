@@ -20,8 +20,8 @@ GifPlayer::GifPlayer(QSettings *settings, Qt::Alignment alignment, QWidget *pare
 
 	if (m_settings->value("Viewer/showGifPlayerControls", true).toBool()) {
 		ui->buttonPlayPause->setIcon(style()->standardIcon(QStyle::SP_MediaPause));
-		connect(ui->buttonPlayPause, &QToolButton::clicked, this, &GifPlayer::playPause);
-		connect(ui->sliderPosition, &QSlider::valueChanged, this, &GifPlayer::seek);
+		connect(ui->buttonPlayPause, SIGNAL(clicked(bool)), this, SLOT(playPause()));
+		connect(ui->sliderPosition, SIGNAL(valueChanged(int)), this, SLOT(seek(int)));
 	} else {
 		ui->controls->hide();
 	}
@@ -48,12 +48,12 @@ void GifPlayer::load(const QString &file)
 	const QSize &movieSize = m_movie->currentPixmap().size();
 	const QSize &imageSize = ui->label->size();
 	if (imageSize.width() < movieSize.width() || imageSize.height() < movieSize.height()) {
-		m_movie->setScaledSize(movieSize.scaled(imageSize, Qt::KeepAspectRatio));
+		m_movie->setScaledSize(q4ScaledSize(movieSize, imageSize, Qt::KeepAspectRatio));
 	}
 
 	ui->sliderPosition->setValue(0);
 	ui->sliderPosition->setMaximum(m_movie->frameCount());
-	connect(m_movie, &QMovie::frameChanged, this, &GifPlayer::positionChanged);
+	connect(m_movie, SIGNAL(frameChanged(int)), this, SLOT(positionChanged(int)));
 	positionChanged(0);
 
 	ui->label->setMovie(m_movie);

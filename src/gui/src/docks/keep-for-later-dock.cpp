@@ -16,7 +16,7 @@ KeepForLaterDock::KeepForLaterDock(Profile *profile, QWidget *parent)
 {
 	ui->setupUi(this);
 
-	connect(m_profile, &Profile::keptForLaterChanged, this, &KeepForLaterDock::refresh);
+	connect(m_profile, SIGNAL(keptForLaterChanged()), this, SLOT(refresh()));
 
 	refresh();
 }
@@ -81,7 +81,7 @@ void KeepForLaterDock::contextMenu(const QPoint &pos)
 
 	const QList<Site*> sites = m_currentTab->loadSites();
 	auto *menu = new TagContextMenu(m_hover, {}, {}, m_profile, sites, false, this);
-	connect(menu, &TagContextMenu::openNewTab, this, &KeepForLaterDock::emitOpenInNewTab);
+	connect(menu, SIGNAL(openNewTab()), this, SLOT(emitOpenInNewTab()));
 	menu->exec(QCursor::pos());
 }
 

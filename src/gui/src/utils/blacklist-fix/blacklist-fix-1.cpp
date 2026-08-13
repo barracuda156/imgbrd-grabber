@@ -108,7 +108,7 @@ void BlacklistFix1::getAll(Page *p)
 {
 	if (p != nullptr && !p->images().empty()) {
 		QSharedPointer<Image> img = p->images().first();
-		m_getAll[img->md5()].insert("tags", img->tagsString().join(' '));
+		m_getAll[img->md5()].insert("tags", img->tagsString().join(" "));
 		ui->progressBar->setValue(ui->progressBar->value() + 1);
 		p->deleteLater();
 	}
@@ -118,7 +118,7 @@ void BlacklistFix1::getAll(Page *p)
 		m_getAll.insert(det.value("md5"), det);
 
 		Page *page = new Page(m_profile, m_sites.value(ui->comboSource->currentText()), m_sites.values(), QStringList("md5:" + det.value("md5")), 1, 1);
-		connect(page, &Page::finishedLoading, this, &BlacklistFix1::getAll);
+		connect(page, SIGNAL(finishedLoading(Page*)), this, SLOT(getAll(Page*)));
 		page->load();
 	} else {
 		Blacklist blacklist;

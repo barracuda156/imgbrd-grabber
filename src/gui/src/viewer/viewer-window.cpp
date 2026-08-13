@@ -48,7 +48,7 @@ ViewerWindow::ViewerWindow(QList<QSharedPointer<Image>> images, const QSharedPoi
 	: QWidget(nullptr, Qt::Window), m_parent(parent), m_tab(tab), m_profile(profile), m_favorites(profile->getFavorites()), m_viewItLater(profile->getKeptForLater()), m_ignore(profile->getIgnored()), m_settings(profile->getSettings()), ui(new Ui::ViewerWindow), m_site(site), m_timeout(300), m_tooBig(false), m_loadedImage(false), m_loadedDetails(false), m_finished(false), m_size(0), m_isFullscreen(false), m_isSlideshowRunning(false), m_images(std::move(images)), m_displayImage(QPixmap()), m_labelImageScaled(false)
 {
 	setAttribute(Qt::WA_DeleteOnClose);
-	connect(parent, &MainWindow::destroyed, this, &QWidget::deleteLater);
+	connect(parent, SIGNAL(destroyed(QObject*)), this, SLOT(deleteLater()));
 
 	ui->setupUi(this);
 
@@ -63,16 +63,16 @@ ViewerWindow::ViewerWindow(QList<QSharedPointer<Image>> images, const QSharedPoi
 
 	m_settings->beginGroup("Viewer/Shortcuts");
 		auto *quit = new QShortcut(getKeySequence(m_settings, "keyQuit", Qt::Key_Escape), this);
-			connect(quit, &QShortcut::activated, this, &ViewerWindow::close);
+			connect(quit, SIGNAL(activated()), this, SLOT(close()));
 		auto *prev = new QShortcut(getKeySequence(m_settings, "keyPrev", Qt::Key_Left), this);
-			connect(prev, &QShortcut::activated, this, &ViewerWindow::previous);
+			connect(prev, SIGNAL(activated()), this, SLOT(previous()));
 		auto *next = new QShortcut(getKeySequence(m_settings, "keyNext", Qt::Key_Right), this);
-			connect(next, &QShortcut::activated, this, &ViewerWindow::next);
+			connect(next, SIGNAL(activated()), this, SLOT(next()));
 
 		auto *details = new QShortcut(getKeySequence(m_settings, "keyDetails", Qt::Key_D), this);
-			connect(details, &QShortcut::activated, this, &ViewerWindow::showDetails);
+			connect(details, SIGNAL(activated()), this, SLOT(showDetails()));
 		auto *saveAs = new QShortcut(getKeySequence(m_settings, "keySaveAs", QKeySequence::SaveAs, Qt::CTRL | Qt::SHIFT | Qt::Key_S), this);
-			connect(saveAs, &QShortcut::activated, this, &ViewerWindow::saveImageAs);
+			connect(saveAs, SIGNAL(activated()), this, SLOT(saveImageAs()));
 
 		auto *save = new QShortcut(getKeySequence(m_settings, "keySave", QKeySequence::Save, Qt::CTRL | Qt::Key_S), this);
 			connect(save, SIGNAL(activated()), this, SLOT(saveImage()));
@@ -90,9 +90,9 @@ ViewerWindow::ViewerWindow(QList<QSharedPointer<Image>> images, const QSharedPoi
 			connect(openFav, &QShortcut::activated, this, [this]{openSaveDir(true);});
 
 		auto *toggleFullscreen = new QShortcut(getKeySequence(m_settings, "keyToggleFullscreen", QKeySequence::FullScreen, Qt::Key_F11), this);
-			connect(toggleFullscreen, &QShortcut::activated, this, &ViewerWindow::toggleFullScreen);
+			connect(toggleFullscreen, SIGNAL(activated()), this, SLOT(toggleFullScreen()));
 		auto *copyDataToClipboard = new QShortcut(getKeySequence(m_settings, "keyDataToClipboard", QKeySequence::Copy, Qt::CTRL | Qt::SHIFT | Qt::Key_C), this);
-			connect(copyDataToClipboard, &QShortcut::activated, this, &ViewerWindow::copyImageDataToClipboard);
+			connect(copyDataToClipboard, SIGNAL(activated()), this, SLOT(copyImageDataToClipboard()));
 
 		auto *openInBrowser = new QShortcut(getKeySequence(m_settings, "keyOpenInBrowser"), this);
 			connect(openInBrowser, &QShortcut::activated, [this]() { QDesktopServices::openUrl(m_image->pageUrl()); });
@@ -103,9 +103,9 @@ ViewerWindow::ViewerWindow(QList<QSharedPointer<Image>> images, const QSharedPoi
 	m_labelTagsLeft = new QAffiche(QVariant(), 0, QColor(), this);
 		m_labelTagsLeft->setContextMenuPolicy(Qt::CustomContextMenu);
 		m_labelTagsLeft->setTextInteractionFlags(Qt::TextBrowserInteraction);
-		connect(m_labelTagsLeft, &QAffiche::customContextMenuRequested, this, &ViewerWindow::contextMenu);
-		connect(m_labelTagsLeft, &QAffiche::linkActivated, this, &ViewerWindow::openUrl);
-		connect(m_labelTagsLeft, &QAffiche::linkHovered, this, &ViewerWindow::linkHovered);
+		connect(m_labelTagsLeft, SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(contextMenu(QPoint)));
+		connect(m_labelTagsLeft, SIGNAL(linkActivated(QString)), this, SLOT(openUrl(QString)));
+		connect(m_labelTagsLeft, SIGNAL(linkHovered(QString)), this, SLOT(linkHovered(QString)));
 		connect(m_labelTagsLeft, SIGNAL(middleClicked()), this, SLOT(openInNewTab()));
 		ui->scrollAreaWidgetContents->layout()->addWidget(m_labelTagsLeft);
 
@@ -113,17 +113,17 @@ ViewerWindow::ViewerWindow(QList<QSharedPointer<Image>> images, const QSharedPoi
 		m_labelTagsTop->setWordWrap(true);
 		m_labelTagsTop->setContextMenuPolicy(Qt::CustomContextMenu);
 		m_labelTagsTop->setTextInteractionFlags(Qt::TextBrowserInteraction);
-		connect(m_labelTagsTop, &QAffiche::customContextMenuRequested, this, &ViewerWindow::contextMenu);
-		connect(m_labelTagsTop, &QAffiche::linkActivated, this, &ViewerWindow::openUrl);
-		connect(m_labelTagsTop, &QAffiche::linkHovered, this, &ViewerWindow::linkHovered);
+		connect(m_labelTagsTop, SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(contextMenu(QPoint)));
+		connect(m_labelTagsTop, SIGNAL(linkActivated(QString)), this, SLOT(openUrl(QString)));
+		connect(m_labelTagsTop, SIGNAL(linkHovered(QString)), this, SLOT(linkHovered(QString)));
 		connect(m_labelTagsTop, SIGNAL(middleClicked()), this, SLOT(openInNewTab()));
 		ui->verticalLayout->insertWidget(0, m_labelTagsTop, 0);
 
 	// Automatically re-color if some settings change
-	connect(m_profile, &Profile::favoritesChanged, this, &ViewerWindow::colore);
-	connect(m_profile, &Profile::keptForLaterChanged, this, &ViewerWindow::colore);
-	connect(m_profile, &Profile::ignoredChanged, this, &ViewerWindow::colore);
-	connect(m_profile, &Profile::blacklistChanged, this, &ViewerWindow::colore);
+	connect(m_profile, SIGNAL(favoritesChanged()), this, SLOT(colore()));
+	connect(m_profile, SIGNAL(keptForLaterChanged()), this, SLOT(colore()));
+	connect(m_profile, SIGNAL(ignoredChanged()), this, SLOT(colore()));
+	connect(m_profile, SIGNAL(blacklistChanged()), this, SLOT(colore()));
 
 	m_stackedWidget = new QStackedWidget(this);
 		ui->verticalLayout->insertWidget(1, m_stackedWidget, 1);
@@ -143,10 +143,10 @@ ViewerWindow::ViewerWindow(QList<QSharedPointer<Image>> images, const QSharedPoi
 	}
 
 	m_labelImage->setContextMenuPolicy(Qt::CustomContextMenu);
-	connect(m_labelImage, &QAffiche::customContextMenuRequested, this, &ViewerWindow::imageContextMenu);
+	connect(m_labelImage, SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(imageContextMenu()));
 
 	m_slideshow.setSingleShot(true);
-	connect(&m_slideshow, &QTimer::timeout, this, &ViewerWindow::next);
+	connect(&m_slideshow, SIGNAL(timeout()), this, SLOT(next()));
 
 	// Overlay progressbar and image
 	ui->overlayLayout->removeWidget(ui->progressBarDownload);
@@ -160,11 +160,11 @@ ViewerWindow::ViewerWindow(QList<QSharedPointer<Image>> images, const QSharedPoi
 	m_imageLoaderQueueThread.setObjectName("Image loader queue thread");
 	m_imageLoaderQueue = new ImageLoaderQueue(m_imageLoader);
 	m_imageLoaderQueue->moveToThread(&m_imageLoaderQueueThread);
-	connect(&m_imageLoaderThread, &QThread::finished, m_imageLoader, &QObject::deleteLater);
-	connect(&m_imageLoaderQueueThread, &QThread::finished, m_imageLoaderQueue, &QObject::deleteLater);
-	connect(this, &ViewerWindow::loadImage, m_imageLoaderQueue, &ImageLoaderQueue::load);
-	connect(this, &ViewerWindow::clearLoadQueue, m_imageLoaderQueue, &ImageLoaderQueue::clear);
-	connect(m_imageLoaderQueue, &ImageLoaderQueue::finished, this, &ViewerWindow::display);
+	connect(&m_imageLoaderThread, SIGNAL(finished()), m_imageLoader, SLOT(deleteLater()));
+	connect(&m_imageLoaderQueueThread, SIGNAL(finished()), m_imageLoaderQueue, SLOT(deleteLater()));
+	connect(this, SIGNAL(loadImage(QByteArray)), m_imageLoaderQueue, SLOT(load(QByteArray)));
+	connect(this, SIGNAL(clearLoadQueue()), m_imageLoaderQueue, SLOT(clear()));
+	connect(m_imageLoaderQueue, SIGNAL(finished(QPixmap,int)), this, SLOT(display(QPixmap,int)));
 	m_imageLoaderQueueThread.start();
 	m_imageLoaderThread.start();
 
@@ -222,7 +222,7 @@ void ViewerWindow::go()
 	colore();
 
 	// Load image details (exact tags & co)
-	connect(m_image.data(), &Image::finishedLoadingTags, this, &ViewerWindow::replyFinishedDetails, Qt::UniqueConnection);
+	connect(m_image.data(), SIGNAL(finishedLoadingTags(Image::LoadTagsResult)), this, SLOT(replyFinishedDetails()), Qt::UniqueConnection);
 	m_image->loadDetails();
 
 	if (!m_isFullscreen) {
@@ -334,7 +334,7 @@ void ViewerWindow::configureButtons()
 		ui->buttonsLayout->addWidget(ui->buttonPlus, maxColPos.size(), ui->buttonsLayout->columnCount()/2, 1, ui->buttonsLayout->columnCount()%2 ? 1 : 2);
 		ui->buttonsLayout->setRowStretch(maxColPos.size(), 1);
 		ui->buttonPlus->setChecked(drawerIsOpen);
-		connect(ui->buttonPlus, &QPushButton::toggled, this, &ViewerWindow::updateButtonPlus);
+		connect(ui->buttonPlus, SIGNAL(toggled(bool)), this, SLOT(updateButtonPlus()));
 	}
 	// Otherwise, if there are other buttons, we only delete the "+" button
 	else if (countOnShelf) {
@@ -442,15 +442,15 @@ void ViewerWindow::imageContextMenu()
 
 	// Reload action
 	auto *reloadImageAction = new QAction(QIcon(":/images/icons/update.png"), tr("Reload"), menu);
-	connect(reloadImageAction, &QAction::triggered, this, &ViewerWindow::reloadImage);
+	connect(reloadImageAction, SIGNAL(triggered(bool)), this, SLOT(reloadImage()));
 
 	// Copy actions
 	auto *copyImageAction = new QAction(QIcon(":/images/icons/copy.png"), tr("Copy file"), menu);
-	connect(copyImageAction, &QAction::triggered, this, &ViewerWindow::copyImageFileToClipboard);
+	connect(copyImageAction, SIGNAL(triggered(bool)), this, SLOT(copyImageFileToClipboard()));
 	auto *copyDataAction = new QAction(QIcon(":/images/icons/document-binary.png"), tr("Copy data"), menu);
-	connect(copyDataAction, &QAction::triggered, this, &ViewerWindow::copyImageDataToClipboard);
+	connect(copyDataAction, SIGNAL(triggered(bool)), this, SLOT(copyImageDataToClipboard()));
 	auto *copyLinkAction = new QAction(QIcon(":/images/icons/globe.png"), tr("Copy link"), menu);
-	connect(copyLinkAction, &QAction::triggered, this, &ViewerWindow::copyImageLinkToClipboard);
+	connect(copyLinkAction, SIGNAL(triggered(bool)), this, SLOT(copyImageLinkToClipboard()));
 
 	// Insert actions at the beginning
 	QAction *first = menu->actions().first();
@@ -497,7 +497,7 @@ void ViewerWindow::openPool(const QString &url)
 		emit poolClicked(url.right(url.length() - 5).toInt(), m_image->parentSite()->url());
 	} else {
 		Page *p = new Page(m_profile, m_image->parentSite(), m_profile->getSites().values(), QStringList { "id:" + url }, 1, 1, QStringList(), false, this);
-		connect(p, &Page::finishedLoading, this, &ViewerWindow::openPoolId);
+		connect(p, SIGNAL(finishedLoading(Page*)), this, SLOT(openPoolId(Page*)));
 		p->load();
 	}
 }
@@ -560,8 +560,8 @@ void ViewerWindow::contextMenu(const QPoint &pos)
 
 	Page page(m_profile, m_site, { m_site }, QStringList { m_link });
 	auto *menu = new TagContextMenu(m_link, m_image->tags(), page.friendlyUrl(), m_profile, { m_site }, true, this);
-	connect(menu, &TagContextMenu::openNewTab, this, &ViewerWindow::openInNewTab);
-	connect(menu, &TagContextMenu::setFavoriteImage, this, &ViewerWindow::setfavorite);
+	connect(menu, SIGNAL(openNewTab()), this, SLOT(openInNewTab()));
+	connect(menu, SIGNAL(setFavoriteImage()), this, SLOT(setfavorite()));
 	menu->exec(QCursor::pos());
 }
 
@@ -604,8 +604,8 @@ void ViewerWindow::load(bool force)
 		dwl = new ImageDownloader(m_profile, m_image, paths, 1, false, false, this, true, force, size, false, true);
 		m_imageDownloaders.insert(m_image, dwl);
 	}
-	connect(dwl, &ImageDownloader::downloadProgress, this, &ViewerWindow::downloadProgress, Qt::UniqueConnection);
-	connect(dwl, &ImageDownloader::saved, this, &ViewerWindow::replyFinishedImage, Qt::UniqueConnection);
+	connect(dwl, SIGNAL(downloadProgress(QSharedPointer<Image>,qint64,qint64)), this, SLOT(downloadProgress(QSharedPointer<Image>,qint64,qint64)), Qt::UniqueConnection);
+	connect(dwl, SIGNAL(saved(QSharedPointer<Image>,QList<ImageSaveResult>)), this, SLOT(replyFinishedImage(QSharedPointer<Image>,QList<ImageSaveResult>)), Qt::UniqueConnection);
 
 	m_imageTime.start();
 
@@ -643,7 +643,7 @@ void ViewerWindow::display(const QPixmap &pix, int size)
 
 void ViewerWindow::replyFinishedDetails()
 {
-	disconnect(m_image.data(), &Image::finishedLoadingTags, this, &ViewerWindow::replyFinishedDetails);
+	disconnect(m_image.data(), SIGNAL(finishedLoadingTags(Image::LoadTagsResult)), this, SLOT(replyFinishedDetails()));
 
 	m_loadedDetails = true;
 	colore();
@@ -726,7 +726,7 @@ void ViewerWindow::replyFinishedDetails()
 void ViewerWindow::colore()
 {
 	const QStringList t = TagStylist(m_profile).stylished(m_image->tags(), m_settings->value("Viewer/showTagCount", false).toBool(), false, m_settings->value("Viewer/tagOrder", "type").toString(), isDarkTheme(m_settings));
-	const QString tags = t.join(' ');
+	const QString tags = t.join(" ");
 
 	if (ui->widgetLeft->isHidden()) {
 		m_labelTagsTop->setText(tags);
@@ -1023,8 +1023,8 @@ void ViewerWindow::saveImageNow()
 	}
 
 	auto downloader = new ImageDownloader(m_profile, m_image, fn, pth, 1, true, true, this, false);
-	connect(downloader, &ImageDownloader::saved, this, &ViewerWindow::saveImageNowSaved);
-	connect(downloader, &ImageDownloader::saved, downloader, &ImageDownloader::deleteLater);
+	connect(downloader, SIGNAL(saved(QSharedPointer<Image>,QList<ImageSaveResult>)), this, SLOT(saveImageNowSaved(QSharedPointer<Image>,QList<ImageSaveResult>)));
+	connect(downloader, SIGNAL(saved(QSharedPointer<Image>,QList<ImageSaveResult>)), downloader, SLOT(deleteLater()));
 	downloader->save();
 }
 void ViewerWindow::saveImageNowSaved(QSharedPointer<Image> img, const QList<ImageSaveResult> &result)
@@ -1133,15 +1133,15 @@ void ViewerWindow::fullScreen()
 
 	m_settings->beginGroup("Viewer/Shortcuts"); // Could probably just use the variables already initialised when this ViewerWindow was constructed.
 		auto *quit = new QShortcut(getKeySequence(m_settings, "keyQuit", Qt::Key_Escape), m_fullScreen);
-			connect(quit, &QShortcut::activated, this, &ViewerWindow::unfullScreen);
+			connect(quit, SIGNAL(activated()), this, SLOT(unfullScreen()));
 		auto *toggleFullscreen = new QShortcut(getKeySequence(m_settings, "keyToggleFullscreen", QKeySequence::FullScreen, Qt::Key_F11), m_fullScreen);
-			connect(toggleFullscreen, &QShortcut::activated, this, &ViewerWindow::unfullScreen);
+			connect(toggleFullscreen, SIGNAL(activated()), this, SLOT(unfullScreen()));
 		auto *prev = new QShortcut(getKeySequence(m_settings, "keyPrev", Qt::Key_Left), m_fullScreen);
-			connect(prev, &QShortcut::activated, this, &ViewerWindow::previous);
+			connect(prev, SIGNAL(activated()), this, SLOT(previous()));
 		auto *next = new QShortcut(getKeySequence(m_settings, "keyNext", Qt::Key_Right), m_fullScreen);
-			connect(next, &QShortcut::activated, this, &ViewerWindow::next);
+			connect(next, SIGNAL(activated()), this, SLOT(next()));
 		auto *toggleSlideshow = new QShortcut(getKeySequence(m_settings, "keyToggleSlideshow", Qt::Key_Space), m_fullScreen);
-			connect(toggleSlideshow, &QShortcut::activated, this, &ViewerWindow::toggleSlideshow);
+			connect(toggleSlideshow, SIGNAL(activated()), this, SLOT(toggleSlideshow()));
 		auto *save = new QShortcut(getKeySequence(m_settings, "keySave", QKeySequence::Save, Qt::CTRL | Qt::Key_S), m_fullScreen);
 			connect(save, SIGNAL(activated()), this, SLOT(saveImage()));
 		auto *saveFav = new QShortcut(getKeySequence(m_settings, "keySaveFav", Qt::CTRL | Qt::ALT | Qt::Key_S), m_fullScreen);

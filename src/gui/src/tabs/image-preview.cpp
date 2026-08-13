@@ -48,7 +48,7 @@ ImagePreview::ImagePreview(QSharedPointer<Image> image, QWidget *container, Prof
 	container->setLayout(layout);
 
 	container->setContextMenuPolicy(Qt::CustomContextMenu);
-	connect(container, &QWidget::customContextMenuRequested, this, &ImagePreview::customContextMenuRequested);
+	connect(container, SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(customContextMenuRequested()));
 }
 
 ImagePreview::~ImagePreview()
@@ -93,7 +93,7 @@ void ImagePreview::load()
 
 		Site *site = m_image->parentSite();
 		m_reply = site->get(site->fixUrl(m_thumbnailUrl.toString()), Site::QueryType::Thumbnail, m_image->parentUrl(), "preview");
-		connect(m_reply, &NetworkReply::finished, this, &ImagePreview::finishedLoadingPreview);
+		connect(m_reply, SIGNAL(finished()), this, SLOT(finishedLoadingPreview()));
 	} else {
 		finishedLoading();
 	}
@@ -277,12 +277,12 @@ void ImagePreview::customContextMenuRequested()
 	} else {
 		actionSave = new QAction(QIcon(":/images/icons/save.png"), tr("Save"), menu);
 	}
-	connect(actionSave, &QAction::triggered, this, &ImagePreview::contextSaveImage);
+	connect(actionSave, SIGNAL(triggered(bool)), this, SLOT(contextSaveImage()));
 	menu->insertAction(first, actionSave);
 
 	// Save image as...
 	QAction *actionSaveAs = new QAction(QIcon(":/images/icons/save-as.png"), tr("Save as..."), menu);
-	connect(actionSaveAs, &QAction::triggered, this, &ImagePreview::contextSaveImageAs);
+	connect(actionSaveAs, SIGNAL(triggered(bool)), this, SLOT(contextSaveImageAs()));
 	menu->insertAction(first, actionSaveAs);
 
 	// Custom elements
@@ -306,7 +306,7 @@ void ImagePreview::contextSaveImage()
 		const QString path = settings->value("Save/path").toString();
 
 		auto *downloader = new ImageDownloader(m_profile, m_image, fn, path, 1, true, true, m_downloadQueue);
-		connect(downloader, &ImageDownloader::downloadProgress, this, &ImagePreview::contextSaveImageProgress);
+		connect(downloader, SIGNAL(downloadProgress(QSharedPointer<Image>,qint64,qint64)), this, SLOT(contextSaveImageProgress(QSharedPointer<Image>,qint64,qint64)));
 		m_downloadQueue->add(DownloadQueue::Manual, downloader);
 	}
 }
@@ -323,7 +323,7 @@ void ImagePreview::contextSaveImageAs()
 	if (needTags == 2 || (needTags == 1 && m_image->hasUnknownTag())) {
 		QEventLoop loop;
 		m_image->loadDetails();
-		connect(m_image.data(), &Image::finishedLoadingTags, &loop, &QEventLoop::quit);
+		connect(m_image.data(), SIGNAL(finishedLoadingTags(Image::LoadTagsResult)), &loop, SLOT(quit()));
 		loop.exec();
 	}
 
@@ -333,7 +333,7 @@ void ImagePreview::contextSaveImageAs()
 
 		QEventLoop loop;
 		ImageDownloader downloader(m_profile, m_image, { tmpPath }, 1, true, true, this);
-		connect(&downloader, &ImageDownloader::saved, &loop, &QEventLoop::quit);
+		connect(&downloader, SIGNAL(saved(QSharedPointer<Image>,QList<ImageSaveResult>)), &loop, SLOT(quit()));
 		downloader.save();
 		loop.exec();
 	}
@@ -351,7 +351,7 @@ void ImagePreview::contextSaveImageAs()
 			QFile::rename(tmpPath, path);
 		} else {
 			auto *downloader = new ImageDownloader(m_profile, m_image, { path }, 1, true, true, this, true, false, Image::Size::Unknown, true, true);
-			connect(downloader, &ImageDownloader::downloadProgress, this, &ImagePreview::contextSaveImageProgress);
+			connect(downloader, SIGNAL(downloadProgress(QSharedPointer<Image>,qint64,qint64)), this, SLOT(contextSaveImageProgress(QSharedPointer<Image>,qint64,qint64)));
 			m_downloadQueue->add(DownloadQueue::Manual, downloader);
 		}
 	} else if (!tmpPath.isEmpty()) {

@@ -4,6 +4,7 @@
 #include <QInputDialog>
 #include <ui_sources-window.h>
 #include "functions.h"
+#include "helpers.h"
 #include "models/profile.h"
 #include "models/site.h"
 #include "models/source.h"
@@ -26,7 +27,7 @@ SourcesWindow::SourcesWindow(Profile *profile, QList<Site*> selected, QWidget *p
 	addCheckboxes();
 
 	ui->gridLayout->setColumnStretch(0, 1);
-	connect(ui->checkBox, &QCheckBox::clicked, this, &SourcesWindow::checkClicked);
+	connect(ui->checkBox, SIGNAL(clicked(bool)), this, SLOT(checkClicked()));
 	checkUpdate();
 
 	// Presets
@@ -117,7 +118,7 @@ void SourcesWindow::openSite(const QString &site) const
 void SourcesWindow::settingsSite(const QString &site)
 {
 	auto *ssw = new SourcesSettingsWindow(m_profile, m_sites.value(site), this);
-	connect(ssw, &SourcesSettingsWindow::siteDeleted, this, &SourcesWindow::deleteSite);
+	connect(ssw, SIGNAL(siteDeleted(Site*)), this, SLOT(deleteSite(Site*)));
 	ssw->show();
 }
 
@@ -168,7 +169,7 @@ void SourcesWindow::deleteSite(Site *site)
 void SourcesWindow::addSite()
 {
 	auto *sw = new SiteWindow(m_profile, this);
-	connect(sw, &SiteWindow::accepted, this, &SourcesWindow::updateCheckboxes);
+	connect(sw, SIGNAL(accepted()), this, SLOT(updateCheckboxes()));
 	sw->show();
 }
 
@@ -287,7 +288,7 @@ void SourcesWindow::checkForUpdates()
 	// FIXME SOURCE
 	/*for (auto it = m_sources.constBegin(); it != m_sources.constEnd(); ++it) {
 		const SourceUpdater &updater = it.value()->getUpdater();
-		connect(&updater, &SourceUpdater::finished, this, &SourcesWindow::checkForUpdatesReceived);
+		connect(&updater, SIGNAL(finished(QString,bool)), this, SLOT(checkForUpdatesReceived(QString,bool)));
 		updater.checkForUpdates();
 	}*/
 }
@@ -314,7 +315,7 @@ void SourcesWindow::checkForSourceIssues()
 	auto *accessManager = new NetworkManager(this);
 	m_checkForSourceReply = accessManager->get(QNetworkRequest(QUrl(SOURCE_ISSUES_URL)));
 
-	connect(m_checkForSourceReply, &NetworkReply::finished, this, &SourcesWindow::checkForSourceIssuesReceived);
+	connect(m_checkForSourceReply, SIGNAL(finished()), this, SLOT(checkForSourceIssuesReceived()));
 }
 void SourcesWindow::checkForSourceIssuesReceived()
 {
@@ -416,7 +417,7 @@ void SourcesWindow::addPreset()
 	m_presets.insert(name, sel);
 
 	showPresets();
-	ui->comboPresets->setCurrentText(name);
+	q4SetCurrentText(ui->comboPresets, name);
 }
 
 void SourcesWindow::deletePreset()
@@ -438,7 +439,7 @@ void SourcesWindow::editPreset()
 	m_presets.remove(oldName);
 
 	showPresets();
-	ui->comboPresets->setCurrentText(newName);
+	q4SetCurrentText(ui->comboPresets, newName);
 }
 
 void SourcesWindow::savePreset()

@@ -9,7 +9,7 @@ ToggleColumnsTableView::ToggleColumnsTableView(QWidget *parent)
 	: QTableView(parent)
 {
 	horizontalHeader()->setContextMenuPolicy(Qt::CustomContextMenu);
-	connect(horizontalHeader(), &QHeaderView::customContextMenuRequested, this, &ToggleColumnsTableView::headersContextMenu);
+	connect(horizontalHeader(), SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(headersContextMenu(QPoint)));
 
 	horizontalHeader()->setSectionsMovable(true);
 }

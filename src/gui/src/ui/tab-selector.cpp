@@ -11,16 +11,16 @@ TabSelector::TabSelector(QTabWidget *tabWidget, QPushButton *backButton, QWidget
 {
 	m_menu = new ClickMenu(this);
 	m_menu->setStyleSheet("QMenu { menu-scrollable: 1; }");
-	connect(m_menu, &ClickMenu::aboutToShow, this, &TabSelector::menuAboutToShow);
-	connect(m_menu, &ClickMenu::triggered, this, &TabSelector::actionTriggered);
-	connect(m_menu, &ClickMenu::triggeredMiddle, this, &TabSelector::actionTriggeredMiddle);
+	connect(m_menu, SIGNAL(aboutToShow()), this, SLOT(menuAboutToShow()));
+	connect(m_menu, SIGNAL(triggered(QAction*)), this, SLOT(actionTriggered(QAction*)));
+	connect(m_menu, SIGNAL(triggeredMiddle(QAction*)), this, SLOT(actionTriggeredMiddle(QAction*)));
 	setMenu(m_menu);
 
 	if (m_backButton != nullptr) {
-		connect(m_backButton, &QPushButton::clicked, this, &TabSelector::back);
+		connect(m_backButton, SIGNAL(clicked(bool)), this, SLOT(back()));
 	}
 
-	connect(m_tabWidget, &QTabWidget::currentChanged, this, &TabSelector::tabChanged);
+	connect(m_tabWidget, SIGNAL(currentChanged(int)), this, SLOT(tabChanged(int)));
 
 	updateCounter();
 }

@@ -19,7 +19,7 @@ UpdateDialog::UpdateDialog(bool *shouldQuit, QWidget *parent)
 	ui->progressDownload->hide();
 	resize(300, 0);
 
-	connect(&m_updater, &ProgramUpdater::finished, this, &UpdateDialog::checkForUpdatesDone);
+	connect(&m_updater, SIGNAL(finished(QString,bool,QString)), this, SLOT(checkForUpdatesDone(QString,bool,QString)));
 }
 
 UpdateDialog::~UpdateDialog()
@@ -79,8 +79,8 @@ void UpdateDialog::downloadUpdate()
 	ui->progressDownload->show();
 
 	m_updater.downloadUpdate();
-	connect(&m_updater, &ProgramUpdater::downloadProgress, this, &UpdateDialog::downloadProgress);
-	connect(&m_updater, &ProgramUpdater::downloadFinished, this, &UpdateDialog::downloadFinished);
+	connect(&m_updater, SIGNAL(downloadProgress(qint64,qint64)), this, SLOT(downloadProgress(qint64,qint64)));
+	connect(&m_updater, SIGNAL(downloadFinished(QString)), this, SLOT(downloadFinished(QString)));
 }
 
 void UpdateDialog::downloadProgress(qint64 bytesReceived, qint64 bytesTotal)
