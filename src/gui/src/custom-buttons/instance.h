@@ -2,9 +2,9 @@
 #define CUSTOM_BUTTONS_INSTANCE_H
 
 #include <QList>
+#include "custom-buttons/state.h"
 
 
-class ButtonState;
 class QPushButton;
 
 class ButtonInstance

@@ -8,6 +8,7 @@
 #include <QUrl>
 #include <QVariant>
 #include "models/page-information.h"
+#include "models/pool.h"
 #include "tags/tag.h"
 #include "tags/tag-type-with-id.h"
 
@@ -15,7 +16,6 @@
 class ApiEndpoint;
 class Image;
 class Page;
-class Pool;
 class Site;
 
 
