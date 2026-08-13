@@ -38,7 +38,6 @@ sed -e 's/@CATCH_CONFIG_DEFAULT_REPORTER@/console/' \
 DEFS=(-DVERSION='"7.13.0"' -DVERSION_PLATFORM='"x64"'
   -DPROJECT_WEBSITE_URL='"https://www.bionus.org/imgbrd-grabber"'
   -DPROJECT_GITHUB_URL='"https://github.com/Bionus/imgbrd-grabber"'
-  -DPROJECT_DONATE_PAYPAL_URL='"x"' -DPROJECT_DONATE_PATREON_URL='"x"'
   -DSOURCE_ISSUES_URL='"x"' -DPREFIX='"/usr/local"'
   -DQT_CORE_LIB -DQT_GUI_LIB -DQT_NETWORK_LIB -DQT_SCRIPT_LIB -DQT_SQL_LIB -DQT_XML_LIB)
 QINC=(-isystem "$QT4" -isystem "$QT4/QtCore" -isystem "$QT4/QtGui" -isystem "$QT4/QtNetwork"
