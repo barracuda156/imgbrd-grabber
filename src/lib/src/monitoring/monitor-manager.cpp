@@ -15,6 +15,8 @@ MonitorManager::MonitorManager(QString file, Profile *profile)
 	load();
 }
 
+MonitorManager::~MonitorManager() = default;
+
 void MonitorManager::load()
 {
 	QFile file(m_file);
