@@ -32,7 +32,12 @@ class DownloadGroupTableModel : public QAbstractTableModel
 		Qt::DropActions supportedDropActions() const override;
 		bool insertRows(int row, int count, const QModelIndex &parent) override;
 		bool removeRows(int row, int count, const QModelIndex &parent) override;
-		bool moveRows(const QModelIndex &sourceParent, int sourceRow, int count, const QModelIndex &destinationParent, int destinationChild) override;
+		// Qt4's QAbstractItemModel has no moveRows virtual to override (added
+		// Qt 5.2, an optimization hook for smoother internal-drag reordering
+		// - nothing in Qt4 ever calls it). Internal-move drag & drop still
+		// works via the classic remove+insert path (insertRows/removeRows/
+		// dropMimeData below), just without that smoother animation.
+		bool moveRows(const QModelIndex &sourceParent, int sourceRow, int count, const QModelIndex &destinationParent, int destinationChild);
 		bool dropMimeData(const QMimeData *data, Qt::DropAction action, int row, int column, const QModelIndex &parent) override;
 
 	public slots:

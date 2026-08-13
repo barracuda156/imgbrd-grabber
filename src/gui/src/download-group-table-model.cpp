@@ -146,7 +146,7 @@ bool DownloadGroupTableModel::setData(const QModelIndex &index, const QVariant &
 
 		case 2:
 			if (!m_profile->getSites().contains(val)) {
-				error(qobject_cast<QWidget*>(parent()), tr("This source is not valid."));
+				error(qobject_cast<QWidget*>(QObject::parent()), tr("This source is not valid."));
 				return false;
 			}
 			download.site = m_profile->getSites().value(val);
@@ -158,7 +158,7 @@ bool DownloadGroupTableModel::setData(const QModelIndex &index, const QVariant &
 
 		case 4:
 			if (toInt < 1 || !isInt) {
-				error(qobject_cast<QWidget*>(parent()), tr("The image per page value must be greater or equal to 1."));
+				error(qobject_cast<QWidget*>(QObject::parent()), tr("The image per page value must be greater or equal to 1."));
 				return false;
 			}
 			download.perpage = toInt;
@@ -168,7 +168,7 @@ bool DownloadGroupTableModel::setData(const QModelIndex &index, const QVariant &
 			if (val.toLower() == "all" || toInt < 0) {
 				download.total = -1;
 			} else if (!isInt) {
-				error(qobject_cast<QWidget*>(parent()), tr("The image limit must be greater or equal to 0."));
+				error(qobject_cast<QWidget*>(QObject::parent()), tr("The image limit must be greater or equal to 0."));
 				return false;
 			} else {
 				download.total = toInt;
@@ -196,7 +196,9 @@ bool DownloadGroupTableModel::setData(const QModelIndex &index, const QVariant &
 			break;
 	}
 
-	emit dataChanged(index, index, { role });
+	// Qt4's dataChanged() has no roles argument (added Qt 5.0); it's an
+	// optimization hint for views, harmless to drop.
+	emit dataChanged(index, index);
 	return true;
 }
 
@@ -219,7 +221,9 @@ bool DownloadGroupTableModel::insertRows(int row, int count, const QModelIndex &
 	Q_UNUSED(parent)
 	beginInsertRows(QModelIndex(), row, row + count - 1);
 	for (int i = 0; i < count; ++i) {
-		m_downloads.insert(row, DownloadQueryGroup(m_profile->getSettings(), QStringList(), 1, 10, 10, QStringList(), m_profile->getSites().first()));
+		// Qt4's QMap has no first()/last() (added Qt 5.10); its iterators
+		// dereference straight to the value (unlike std::map), same order.
+		m_downloads.insert(row, DownloadQueryGroup(m_profile->getSettings(), QStringList(), 1, 10, 10, QStringList(), *m_profile->getSites().constBegin()));
 	}
 	endInsertRows();
 	return true;

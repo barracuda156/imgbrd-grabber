@@ -751,7 +751,9 @@ void MainWindow::pruneSources()
 Site *MainWindow::getSelectedSiteOrDefault()
 {
 	if (m_selectedSites.isEmpty()) {
-		return m_profile->getSites().first();
+		// Qt4's QMap has no first()/last() (added Qt 5.10); its iterators
+		// dereference straight to the value (unlike std::map), same order.
+		return *m_profile->getSites().constBegin();
 	}
 
 	return m_selectedSites.first();

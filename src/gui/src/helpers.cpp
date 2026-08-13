@@ -5,7 +5,6 @@
 #include <QLayout>
 #include <QMessageBox>
 #include <QStyleFactory>
-#include <QStyleHints>
 #if defined(Q_OS_WIN)
 	#include <comdef.h>
 	#include <QDir>
