@@ -17,6 +17,13 @@ class TagContextMenu : public QMenu
 
 	public:
 		TagContextMenu(QString tag, QList<Tag> allTags, QUrl browserUrl, Profile *profile, QList<Site*> sites, bool setImage = false, QWidget *parent = nullptr);
+		// Declared here but defined in the .cpp (where tags/tag.h is
+		// included) rather than left implicit: Qt4's QList<T> needs T
+		// complete for its destructor, and an implicit ~TagContextMenu()
+		// gets instantiated wherever this header is included on its own -
+		// e.g. moc_tag-context-menu.cxx - where Tag is still just
+		// forward-declared.
+		~TagContextMenu() override;
 
 	protected slots:
 		void favorite();

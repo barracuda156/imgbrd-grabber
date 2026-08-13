@@ -76,6 +76,8 @@ TagContextMenu::TagContextMenu(QString tag, QList<Tag> allTags, QUrl browserUrl,
 	}
 }
 
+TagContextMenu::~TagContextMenu() = default;
+
 void TagContextMenu::favorite()
 {
 	Favorite fav(m_tag);

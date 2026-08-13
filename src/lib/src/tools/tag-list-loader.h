@@ -17,6 +17,13 @@ class TagListLoader : public QObject
 
 	public:
 		explicit TagListLoader(Profile *profile, Site *site, int minTagCount = 20, QObject *parent = nullptr);
+		// Declared here but defined in the .cpp (where tags/tag.h is
+		// included) rather than left implicit: Qt4's QList<T> needs T
+		// complete for its destructor, and an implicit ~TagListLoader()
+		// gets instantiated wherever this header is included on its own -
+		// e.g. moc_tag-list-loader.cxx - where Tag is still just
+		// forward-declared.
+		~TagListLoader() override;
 		static bool canLoadTags(Site *site);
 
 		const QString &error() const { return m_error; }

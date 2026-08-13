@@ -21,7 +21,7 @@ class MonitorManager : public QObject
 		// implicit ~MonitorManager() gets instantiated wherever this
 		// header is included on its own - e.g. moc_monitor-manager.cxx -
 		// where Monitor is still just forward-declared.
-		~MonitorManager();
+		~MonitorManager() override;
 		void add(const Monitor &monitor, int index = -1);
 		int remove(const Monitor &monitor);
 		QList<Monitor> &monitors();

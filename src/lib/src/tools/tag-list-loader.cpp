@@ -15,6 +15,8 @@ TagListLoader::TagListLoader(Profile *profile, Site *site, int minTagCount, QObj
 	: QObject(parent), m_profile(profile), m_site(site), m_minTagCount(minTagCount)
 {}
 
+TagListLoader::~TagListLoader() = default;
+
 bool TagListLoader::canLoadTags(Site *site)
 {
 	bool needTagTypes = site->tagDatabase()->tagTypes().isEmpty();
