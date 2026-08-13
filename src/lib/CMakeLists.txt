@@ -35,7 +35,7 @@ else()
 endif()
 
 include(ListFilterRegex)
-file(GLOB_RECURSE SOURCES "src/*.cpp" "vendor/*.cpp" "vendor/*.c" "resources/*.qrc")
+file(GLOB_RECURSE SOURCES "src/*.cpp" "vendor/*.cpp" "vendor/*.c")
 listFilterRegex(SOURCES "vendor/lexbor/")
 include_directories("src/" ".")
 
@@ -45,6 +45,14 @@ else()
 	listFilterRegex(SOURCES "windows-file-property.*")
 	listFilterRegex(SOURCES "windows-url-protocol.*")
 endif()
+
+# Moc + resources: no AUTOMOC/AUTORCC (see the note in the top-level
+# CMakeLists.txt), so run moc over every header (a no-op on the ones without
+# Q_OBJECT/Q_GADGET) and rcc over the resource file explicitly.
+file(GLOB_RECURSE MOC_HEADERS "src/*.h")
+QT4_WRAP_CPP(MOC_SOURCES ${MOC_HEADERS})
+QT4_ADD_RESOURCES(RCC_SOURCES "resources/certs.qrc")
+set(SOURCES ${SOURCES} ${MOC_SOURCES} ${RCC_SOURCES})
 
 add_library(${PROJECT_NAME} STATIC ${SOURCES})
 target_compile_options(${PROJECT_NAME} PRIVATE ${QT4COMPAT_FORCE_INCLUDE})

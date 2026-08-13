@@ -8,6 +8,12 @@ set(QT_LIBRARIES Qt4::QtCore Qt4::QtGui Qt4::QtNetwork)
 file(GLOB_RECURSE SOURCES "src/*.cpp" "vendor/*.cpp")
 include_directories("src/" "../lib/src/" ".." "." "vendor/qcommandlineparser/")
 
+# Moc: no AUTOMOC (see the note in the top-level CMakeLists.txt), so run it
+# explicitly over every header (a no-op on the ones without Q_OBJECT/Q_GADGET).
+file(GLOB_RECURSE MOC_HEADERS "src/*.h")
+QT4_WRAP_CPP(MOC_SOURCES ${MOC_HEADERS})
+set(SOURCES ${SOURCES} ${MOC_SOURCES})
+
 # CLI library (to be included in the CLI executable)
 add_library(${PROJECT_NAME}-lib STATIC ${SOURCES})
 target_compile_options(${PROJECT_NAME}-lib PRIVATE ${QT4COMPAT_FORCE_INCLUDE})

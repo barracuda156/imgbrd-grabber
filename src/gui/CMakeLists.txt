@@ -94,10 +94,19 @@ file(GLOB SOURCES
 	"src/utils/tag-loader/*.cpp"
 	"src/viewer/*.cpp"
 	"src/viewer/players/*.cpp"
-	"resources/*.rc"
-	"resources/*.qrc")
+	"resources/*.rc")
 file(GLOB_RECURSE FORMS "src/*.ui")
 include_directories("src/" "../lib/src/" "../lib/" "../cli/src/" ".." ".")
+
+# Moc + uic + rcc: no AUTOMOC/AUTOUIC/AUTORCC (see the note in the top-level
+# CMakeLists.txt), so run them explicitly. Moc runs over every header (a
+# no-op on the ones without Q_OBJECT/Q_GADGET, including the ones filtered
+# out of SOURCES below - moc only needs the header to parse, not the .cpp).
+file(GLOB_RECURSE MOC_HEADERS "src/*.h")
+QT4_WRAP_CPP(MOC_SOURCES ${MOC_HEADERS})
+QT4_WRAP_UI(UI_HEADERS ${FORMS})
+QT4_ADD_RESOURCES(RCC_SOURCES "resources/resources.qrc")
+set(SOURCES ${SOURCES} ${MOC_SOURCES} ${RCC_SOURCES})
 
 # Windows specials
 if(WIN32)
@@ -140,9 +149,9 @@ if(USE_BREAKPAD)
 endif()
 
 if(WIN32)
-	add_executable(${PROJECT_NAME} WIN32 ${SOURCES} ${FORMS} ${UTILS_SOURCES})
+	add_executable(${PROJECT_NAME} WIN32 ${SOURCES} ${UI_HEADERS} ${UTILS_SOURCES})
 else()
-	add_executable(${PROJECT_NAME} ${SOURCES} ${FORMS} ${UTILS_SOURCES})
+	add_executable(${PROJECT_NAME} ${SOURCES} ${UI_HEADERS} ${UTILS_SOURCES})
 endif()
 
 target_compile_options(${PROJECT_NAME} PRIVATE ${QT4COMPAT_FORCE_INCLUDE})

@@ -3,9 +3,13 @@ cmake_minimum_required(VERSION 3.5)
 enable_testing()
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
-set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTOUIC ON)
-set(CMAKE_AUTORCC ON)
+# AUTOMOC/AUTOUIC/AUTORCC don't work reliably against the vendored Qt4 CMake
+# support (confirmed on a real build) - moc/uic/rcc are invoked explicitly via
+# QT4_WRAP_CPP/QT4_WRAP_UI/QT4_ADD_RESOURCES in each target's CMakeLists.txt
+# instead, same as any pre-AUTOMOC-era Qt4 CMake project.
+set(CMAKE_AUTOMOC OFF)
+set(CMAKE_AUTOUIC OFF)
+set(CMAKE_AUTORCC OFF)
 set(ignoreMe "${QT_QMAKE_EXECUTABLE}") # Ignore "Manually-specified variables were not used by the project" warnings
 set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake/")
 
