@@ -10,11 +10,14 @@
 #include "logger.h"
 #include "metatypes.h"
 #include "models/profile.h"
+#include "network/ssl-certificates.h"
 
 
 int main(int argc, char *argv[])
 {
 	QCoreApplication app(argc, argv);
+
+	installBundledCaCertificates();
 
 	// Qt4 doesn't recognize locales like "C.UTF-8" and silently falls back to
 	// a "System" placeholder codec that drops non-ASCII bytes at every

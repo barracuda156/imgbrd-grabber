@@ -27,7 +27,7 @@ set(LIBS ${LIBS} lexbor_static)
 include_directories("vendor/lexbor/source/")
 
 include(ListFilterRegex)
-file(GLOB_RECURSE SOURCES "src/*.cpp" "vendor/*.cpp" "vendor/*.c")
+file(GLOB_RECURSE SOURCES "src/*.cpp" "vendor/*.cpp" "vendor/*.c" "resources/*.qrc")
 listFilterRegex(SOURCES "vendor/lexbor/")
 include_directories("src/" ".")
 

@@ -42,6 +42,7 @@
 #include "main-window.h"
 #include "models/page-api.h"
 #include "models/profile.h"
+#include "network/ssl-certificates.h"
 #include "updater/update-dialog.h"
 #if !defined(USE_CLI) && defined(USE_BREAKPAD)
 	#include <QFileInfo>
@@ -76,6 +77,7 @@ int main(int argc, char *argv[])
 	QSettings::setDefaultFormat(QSettings::IniFormat);
 
 	Logger::getInstance().initialize();
+	installBundledCaCertificates();
 
 	// Handler for custom URL protocols, redirecting to the main program through HTTP calls
 	if (argc == 3 && QString(argv[1]) == "--url-protocol") {
