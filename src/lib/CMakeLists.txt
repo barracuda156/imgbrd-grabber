@@ -54,6 +54,14 @@ QT4_WRAP_CPP(MOC_SOURCES ${MOC_HEADERS})
 QT4_ADD_RESOURCES(RCC_SOURCES "resources/certs.qrc")
 set(SOURCES ${SOURCES} ${MOC_SOURCES} ${RCC_SOURCES})
 
+# functor-slot.cpp defines its Q_OBJECT classes internally (not in a header)
+# and self-includes its own moc output (#include "functor-slot.moc") -
+# QT4_WRAP_CPP only handles headers, so this one needs QT4_GENERATE_MOC
+# (fixed output name matching the #include) plus an explicit compile-time
+# dependency, since the .moc is included rather than compiled as its own TU.
+QT4_GENERATE_MOC("src/functor-slot.cpp" "functor-slot.moc")
+set_source_files_properties("src/functor-slot.cpp" PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/functor-slot.moc")
+
 add_library(${PROJECT_NAME} STATIC ${SOURCES})
 target_compile_options(${PROJECT_NAME} PRIVATE ${QT4COMPAT_FORCE_INCLUDE})
 target_link_libraries(${PROJECT_NAME} qt4compat ${QT_LIBRARIES} ${LIBS})
