@@ -142,6 +142,20 @@ include_directories("${CMAKE_CURRENT_SOURCE_DIR}/compat/include")
 set(QT4COMPAT_FORCE_INCLUDE "-include" "${CMAKE_CURRENT_SOURCE_DIR}/compat/include/qt4compat.h")
 add_subdirectory(compat)
 
+# Catch2: system copy if requested, else the vendored submodule. Resolved
+# here rather than in tests/ - lib/tests, gui/tests and cli/tests are
+# siblings' subdirectories (children of lib/, gui/, cli/), not descendants
+# of tests/, and a find_package()-created IMPORTED target (the system path)
+# is only visible to the directory that called find_package() and its own
+# descendants, unlike a regular target/ALIAS from add_subdirectory (the
+# vendored path), which is visible project-wide regardless of nesting.
+option(USE_SYSTEM_CATCH2 "Use a system-installed Catch2 instead of the vendored copy" OFF)
+if(USE_SYSTEM_CATCH2)
+	find_package(Catch2 3 REQUIRED)
+else()
+	add_subdirectory(tests/vendor/catch)
+endif()
+
 add_subdirectory(lib)
 add_subdirectory(gui)
 add_subdirectory(cli)
