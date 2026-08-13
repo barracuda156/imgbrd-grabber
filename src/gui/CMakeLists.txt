@@ -121,6 +121,15 @@ if(NOT USE_WEBENGINE)
 	listFilterRegex(SOURCES "webview-window")
 endif()
 
+# video-player.cpp needs QtMultimedia (QVideoWidget/QMediaPlayer), which isn't
+# linked under Qt4 (see the Qt4 find_package() above) - video playback is
+# postponed for this port. Exclude the source (and its moc output) rather
+# than deleting it; viewer-window.cpp's useVideoPlayer() already falls back
+# to "no player" at runtime, and this build is Qt4-only, so the exclusion is
+# unconditional here. Restore both when a Qt5+ build comes back.
+include(ListFilterRegex)
+listFilterRegex(SOURCES "video-player")
+
 # Breakpad files
 if(USE_BREAKPAD)
 	file(GLOB BREAKPAD_SOURCES "src/crashhandler/*.cpp")

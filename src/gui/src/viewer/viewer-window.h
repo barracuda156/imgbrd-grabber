@@ -114,6 +114,7 @@ class ViewerWindow : public QWidget
 		void showThumbnail();
 		int firstNonBlacklisted(int direction);
 		Qt::Alignment getAlignments(const QString &type);
+		bool useVideoPlayer() const;
 
 	signals:
 		void linkClicked(const QString &);

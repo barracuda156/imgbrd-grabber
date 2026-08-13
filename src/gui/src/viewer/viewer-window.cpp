@@ -15,7 +15,6 @@
 #include <QScrollBar>
 #include <QShortcut>
 #include <QUrl>
-#include <QVideoWidget>
 #include <QWheelEvent>
 #include <ui_viewer-window.h>
 #include "custom-buttons.h"
@@ -136,7 +135,7 @@ ViewerWindow::ViewerWindow(QList<QSharedPointer<Image>> images, const QSharedPoi
 	m_gifPlayer = new GifPlayer(m_settings, getAlignments("imagePositionAnimation"), this);
 	m_stackedWidget->addWidget(m_gifPlayer);
 
-	if (m_settings->value("Viewer/useVideoPlayer", true).toBool()) {
+	if (useVideoPlayer()) {
 		// getAlignments("imagePositionVideo")
 		m_videoPlayer = new VideoPlayer(m_settings, this);
 		m_stackedWidget->addWidget(m_videoPlayer);
@@ -864,7 +863,7 @@ void ViewerWindow::pendingUpdate()
 void ViewerWindow::draw()
 {
 	// Videos don't get drawn
-	if (m_image->isVideo() && !m_settings->value("Viewer/useVideoPlayer", true).toBool()) {
+	if (m_image->isVideo() && !useVideoPlayer()) {
 		return;
 	}
 
@@ -936,6 +935,18 @@ Qt::Alignment ViewerWindow::getAlignments(const QString &type)
 	const Qt::Alignment hAlign = horizontal == "left" ? Qt::AlignLeft : (horizontal == "right" ? Qt::AlignRight : Qt::AlignHCenter);
 
 	return vAlign | hAlign;
+}
+
+bool ViewerWindow::useVideoPlayer() const
+{
+#if (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0))
+	return m_settings->value("Viewer/useVideoPlayer", true).toBool();
+#else
+	// VideoPlayer needs QtMultimedia (QVideoWidget/QMediaPlayer), which isn't
+	// available under Qt4 - video playback is postponed for this port, see
+	// video-player.cpp/.h (left untouched, ready to restore on a Qt5+ build).
+	return false;
+#endif
 }
 
 void ViewerWindow::saveNQuit(bool fav)
@@ -1183,7 +1194,7 @@ void ViewerWindow::prepareNextSlide()
 	// We make sure to wait to see the whole displayed item
 	const qint64 additionalInterval = !m_isAnimated.isEmpty()
 		? m_gifPlayer->duration()
-		: (m_image->isVideo() ? m_videoPlayer->duration() : 0);
+		: (m_videoPlayer != nullptr ? m_videoPlayer->duration() : 0);
 
 	const qint64 totalInterval = interval * 1000 + additionalInterval;
 	m_slideshow.start(totalInterval);
@@ -1244,7 +1255,7 @@ void ViewerWindow::showThumbnail()
 	}
 
 	// Videos get a static resizable overlay
-	if (m_image->isVideo() && !m_settings->value("Viewer/useVideoPlayer", true).toBool()) {
+	if (m_image->isVideo() && !useVideoPlayer()) {
 		// A video thumbnail should not be upscaled to more than three times its size
 		QSize maxSize = QSize(500, 500) * m_settings->value("thumbnailUpscale", 1.0).toDouble();
 		if (size.width() > maxSize.width() || size.height() > maxSize.height()) {
