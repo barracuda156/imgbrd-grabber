@@ -4,7 +4,10 @@
 #include <QString>
 #include <QUrl>
 #include <string>
-#include "vendor/catch/src/catch2/catch_all.hpp"
+// Both the vendored copy (its own CMakeLists.txt exports vendor/catch/src as
+// an include dir, not .../catch2) and a system Catch2 (via find_package)
+// expose catch2/ as the includable root - this works either way.
+#include <catch2/catch_all.hpp>
 
 
 namespace Catch
