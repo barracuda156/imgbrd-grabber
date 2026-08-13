@@ -4,6 +4,61 @@
 #include "lexbor/selectors/selectors.h"
 #include "logger.h"
 
+// lxb_css_parser_init() and lxb_selectors_cb_f's specificity parameter have
+// changed shape across lexbor releases (the vendored copy in src/lib/vendor/
+// lexbor wants a 3rd lexbor_mraw_t* argument and a specificity pointer;
+// other lexbor builds - e.g. whatever a system package happens to ship via
+// USE_SYSTEM_LEXBOR - may want neither). There's no reliable version macro
+// to gate on, so pick the right call at compile time via SFINAE against
+// whatever the linked lexbor actually declares.
+namespace {
+
+lxb_status_t find_callback_ptr_spec(lxb_dom_node_t *node, lxb_css_selector_specificity_t *spec, void *ctx)
+{
+	Q_UNUSED(spec)
+	auto *ret = static_cast<QList<HtmlNode>*>(ctx);
+	ret->append(HtmlNode(node));
+	return LXB_STATUS_OK;
+}
+
+lxb_status_t find_callback_value_spec(lxb_dom_node_t *node, lxb_css_selector_specificity_t spec, void *ctx)
+{
+	Q_UNUSED(spec)
+	auto *ret = static_cast<QList<HtmlNode>*>(ctx);
+	ret->append(HtmlNode(node));
+	return LXB_STATUS_OK;
+}
+
+template <typename F>
+auto callParserInit(F fn, lxb_css_parser_t *parser, int)
+	-> decltype(fn(parser, nullptr, nullptr))
+{
+	return fn(parser, nullptr, nullptr);
+}
+
+template <typename F>
+auto callParserInit(F fn, lxb_css_parser_t *parser, long)
+	-> decltype(fn(parser, nullptr))
+{
+	return fn(parser, nullptr);
+}
+
+template <typename F>
+auto callSelectorsFind(F fn, lxb_selectors_t *selectors, lxb_dom_node_t *root, lxb_css_selector_list_t *list, void *ctx, int)
+	-> decltype(fn(selectors, root, list, &find_callback_ptr_spec, ctx))
+{
+	return fn(selectors, root, list, &find_callback_ptr_spec, ctx);
+}
+
+template <typename F>
+auto callSelectorsFind(F fn, lxb_selectors_t *selectors, lxb_dom_node_t *root, lxb_css_selector_list_t *list, void *ctx, long)
+	-> decltype(fn(selectors, root, list, &find_callback_value_spec, ctx))
+{
+	return fn(selectors, root, list, &find_callback_value_spec, ctx);
+}
+
+} // namespace
+
 
 HtmlNode::HtmlNode(lxb_dom_node_t *node)
 	: m_node(node)
@@ -136,15 +191,6 @@ QStringList HtmlNode::pathIds() const
 }
 
 
-lxb_status_t find_callback(lxb_dom_node_t *node, lxb_css_selector_specificity_t *spec, void *ctx)
-{
-	Q_UNUSED(spec)
-
-	auto *ret = static_cast<QList<HtmlNode>*>(ctx);
-	ret->append(HtmlNode(node));
-	return LXB_STATUS_OK;
-}
-
 HtmlNode HtmlNode::parent() const
 {
 	return HtmlNode(m_node->parent);
@@ -154,7 +200,7 @@ QList<HtmlNode> HtmlNode::find(const QString &css) const
 {
 	// Create CSS parser
 	auto *parser = lxb_css_parser_create();
-	auto parser_status = lxb_css_parser_init(parser, NULL, NULL);
+	auto parser_status = callParserInit(lxb_css_parser_init, parser, 0);
 	if (parser_status != LXB_STATUS_OK) {
 		log(QStringLiteral("Error creating CSS parser: %1.").arg(parser_status), Logger::Error);
 		return {};
@@ -177,7 +223,7 @@ QList<HtmlNode> HtmlNode::find(const QString &css) const
 
 	// Find matching HTML nodes
 	QList<HtmlNode> nodes;
-	auto status_find = lxb_selectors_find(selectors, m_node, list, find_callback, &nodes);
+	auto status_find = callSelectorsFind(lxb_selectors_find, selectors, m_node, list, &nodes, 0);
 	if (status_find != LXB_STATUS_OK) {
 		log(QStringLiteral("Error finding nodes via CSS selectors: %1.").arg(status_find), Logger::Error);
 		return {};
