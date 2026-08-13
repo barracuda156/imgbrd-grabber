@@ -48,8 +48,11 @@ endif()
 
 # Moc + resources: no AUTOMOC/AUTORCC (see the note in the top-level
 # CMakeLists.txt), so run moc over every header (a no-op on the ones without
-# Q_OBJECT/Q_GADGET) and rcc over the resource file explicitly.
-file(GLOB_RECURSE MOC_HEADERS "src/*.h")
+# Q_OBJECT/Q_GADGET) and rcc over the resource file explicitly. vendor/ has
+# real Q_OBJECT headers too (ganalytics.h, qcustomnetworkreply.h), just not
+# lexbor's (a plain C library, and hundreds of headers not worth moc'ing).
+file(GLOB_RECURSE MOC_HEADERS "src/*.h" "vendor/*.h")
+listFilterRegex(MOC_HEADERS "vendor/lexbor/")
 QT4_WRAP_CPP(MOC_SOURCES ${MOC_HEADERS})
 QT4_ADD_RESOURCES(RCC_SOURCES "resources/certs.qrc")
 set(SOURCES ${SOURCES} ${MOC_SOURCES} ${RCC_SOURCES})
@@ -61,6 +64,11 @@ set(SOURCES ${SOURCES} ${MOC_SOURCES} ${RCC_SOURCES})
 # dependency, since the .moc is included rather than compiled as its own TU.
 QT4_GENERATE_MOC("src/functor-slot.cpp" "functor-slot.moc")
 set_source_files_properties("src/functor-slot.cpp" PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/functor-slot.moc")
+
+# vendor/ganalytics.cpp has the same self-included-.moc pattern (its Q_OBJECT
+# GAnalytics::Private class is defined in the .cpp, not a header).
+QT4_GENERATE_MOC("vendor/ganalytics.cpp" "ganalytics.moc")
+set_source_files_properties("vendor/ganalytics.cpp" PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/ganalytics.moc")
 
 add_library(${PROJECT_NAME} STATIC ${SOURCES})
 target_compile_options(${PROJECT_NAME} PRIVATE ${QT4COMPAT_FORCE_INCLUDE})
