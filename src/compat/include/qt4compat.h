@@ -10,6 +10,7 @@
 
 #include <QHash>
 #include <QMap>
+#include <QSize>
 #include <QString>
 #include <QStringList>
 #include <QTextStream>
@@ -127,6 +128,30 @@ QHash<K, V> q4Hash(std::initializer_list<std::pair<K, V>> list)
 // supports single quotes and backslash escapes - a separate implementation
 // on purpose, not something this should reuse). Ported from Qt5's own
 // algorithm (qtbase, BSD/LGPL).
+// QSize::scaled() (Qt 5.0). Unlike QPixmap/QImage::scaled() (present in Qt4
+// already), Qt4's QSize has no scaled() member at all. Ported from Qt5's own
+// algorithm (qtbase, BSD/LGPL).
+inline QSize q4ScaledSize(const QSize &size, const QSize &target, Qt::AspectRatioMode mode)
+{
+	if (mode == Qt::IgnoreAspectRatio || size.isEmpty()) {
+		return target;
+	}
+
+	bool useHeight;
+	const qint64 rw = qint64(target.height()) * qint64(size.width()) / qint64(size.height());
+
+	if (mode == Qt::KeepAspectRatio) {
+		useHeight = (rw <= target.width());
+	} else { // Qt::KeepAspectRatioByExpanding
+		useHeight = (rw >= target.width());
+	}
+
+	if (useHeight) {
+		return QSize(rw, target.height());
+	}
+	return QSize(target.width(), qint64(target.width()) * qint64(size.height()) / qint64(size.width()));
+}
+
 inline QStringList q4SplitCommand(const QString &command)
 {
 	QStringList args;

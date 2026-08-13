@@ -316,7 +316,7 @@ void FavoritesTab::loadFavorite(const QString &name)
 	m_currentTags = fav.getName();
 	m_loadFavorite = fav.getLastViewed();
 	m_lastImages = fav.getLastImages();
-	m_postFiltering->setPlainText(fav.getPostFiltering().join(' '));
+	m_postFiltering->setPlainText(fav.getPostFiltering().join(" "));
 
 	if (!fav.getSites().isEmpty()) {
 		setSources(fav.getSites());

@@ -41,9 +41,9 @@ BlacklistFix2::BlacklistFix2(QList<QMap<QString, QString>> details, Blacklist bl
 		ui->tableWidget->resizeColumnToContents(0);
 	}
 	QHeaderView *headerView = ui->tableWidget->horizontalHeader();
-	headerView->setSectionResizeMode(QHeaderView::Interactive);
+	headerView->setResizeMode(QHeaderView::Interactive);
 	headerView->resizeSection(1, 50);
-	headerView->setSectionResizeMode(2, QHeaderView::Stretch);
+	headerView->setResizeMode(2, QHeaderView::Stretch);
 
 	QtConcurrent::run(&BlacklistFix2::loadThumbnails, this);
 }

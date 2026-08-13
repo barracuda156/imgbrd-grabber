@@ -1,0 +1,9 @@
+#ifndef QT4COMPAT_QSTRINGLITERAL_H
+#define QT4COMPAT_QSTRINGLITERAL_H
+
+// The QStringLiteral macro itself is defined in qt4compat.h (force-included
+// into every first-party target already); this just satisfies the Qt5/6
+// convention of #include <QStringLiteral> as its own header.
+#include "qt4compat.h"
+
+#endif // QT4COMPAT_QSTRINGLITERAL_H

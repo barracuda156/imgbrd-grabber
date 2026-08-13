@@ -1,4 +1,5 @@
 #include "helpers.h"
+#include <QComboBox>
 #include <QDialog>
 #include <QGuiApplication>
 #include <QLayout>
@@ -110,4 +111,16 @@ bool isDarkTheme(const QSettings *settings)
 	const bool isDarkColorScheme = false;
 	const bool supportsDarkTheme = baseStyle(settings) != QStringLiteral("windowsvista");
 	return supportsDarkTheme && isDarkColorScheme;
+}
+
+void q4SetCurrentText(QComboBox *combo, const QString &text)
+{
+	const int i = combo->findText(text);
+	if (i != -1) {
+		combo->setCurrentIndex(i);
+	} else if (combo->isEditable()) {
+		combo->setEditText(text);
+	} else {
+		combo->setItemText(combo->currentIndex(), text);
+	}
 }

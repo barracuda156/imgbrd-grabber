@@ -43,7 +43,9 @@ class QAffiche : public QLabel
 		void mouseDoubleClickEvent(QMouseEvent *event) override;
 		void mousePressEvent(QMouseEvent *event) override;
 		void mouseReleaseEvent(QMouseEvent *event) override;
-		void enterEvent(QEnterEvent *event) override;
+		// Qt4's QWidget::enterEvent takes QEvent, not QEnterEvent (added in
+		// Qt6); the event isn't used for anything QEnterEvent-specific here.
+		void enterEvent(QEvent *event) override;
 		void leaveEvent(QEvent *event) override;
 		void resizeEvent(QResizeEvent *event) override;
 		bool hitLabel(QPoint point);

@@ -158,7 +158,7 @@ QVariant MonitorTableModel::data(const QModelIndex &index, int role) const
 		}
 
 		case 5:
-			return monitor.postFilters().join(' ');
+			return monitor.postFilters().join(" ");
 
 		case 6:
 			return monitor.lastCheck();

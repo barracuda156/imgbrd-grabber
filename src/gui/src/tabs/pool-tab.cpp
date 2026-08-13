@@ -5,6 +5,7 @@
 #include <QSettings>
 #include <ui_pool-tab.h>
 #include "downloader/download-query-group.h"
+#include "helpers.h"
 #include "main-window.h"
 #include "models/page.h"
 #include "models/site.h"
@@ -111,7 +112,7 @@ void PoolTab::write(QJsonObject &json) const
 bool PoolTab::read(const QJsonObject &json, bool preload)
 {
 	ui->spinPool->setValue(json["pool"].toInt());
-	ui->comboSites->setCurrentText(json["site"].toString());
+	q4SetCurrentText(ui->comboSites, json["site"].toString());
 	ui->spinPage->setValue(json["page"].toInt());
 	ui->spinImagesPerPage->setValue(json["perpage"].toInt());
 	ui->spinColumns->setValue(json["columns"].toInt());
@@ -132,7 +133,7 @@ bool PoolTab::read(const QJsonObject &json, bool preload)
 	for (auto tag : jsonTags) {
 		tags.append(tag.toString());
 	}
-	setTags(tags.join(' '), preload);
+	setTags(tags.join(" "), preload);
 
 	return true;
 }

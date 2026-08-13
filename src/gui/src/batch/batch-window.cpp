@@ -182,7 +182,7 @@ void BatchWindow::copyToClipboard()
 			}
 		}
 	}
-	qApp->clipboard()->setText(urls.join('\n'));
+	qApp->clipboard()->setText(urls.join("\n"));
 }
 
 void BatchWindow::setCount(int cnt)
@@ -217,11 +217,11 @@ void BatchWindow::addImage(const QUrl &url, int batch, double size)
 void BatchWindow::updateColumns()
 {
 	QHeaderView *headerView = ui->tableWidget->horizontalHeader();
-	headerView->setSectionResizeMode(QHeaderView::Interactive);
+	headerView->setResizeMode(QHeaderView::Interactive);
 	headerView->resizeSection(0, 60);
 	headerView->resizeSection(1, 40);
 	headerView->resizeSection(2, 80);
-	headerView->setSectionResizeMode(2, QHeaderView::Stretch);
+	headerView->setResizeMode(2, QHeaderView::Stretch);
 	headerView->resizeSection(3, 80);
 	headerView->resizeSection(4, 80);
 	headerView->resizeSection(5, 80);

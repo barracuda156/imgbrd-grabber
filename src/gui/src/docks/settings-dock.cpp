@@ -9,6 +9,7 @@
 #include <ui_settings-dock.h>
 #include "filename/filename.h"
 #include "functions.h"
+#include "helpers.h"
 #include "models/profile.h"
 
 
@@ -70,7 +71,7 @@ void SettingsDock::reset()
 
 	// Update quick settings dock
 	ui->lineFolder->setText(m_settings->value("Save/path_real").toString());
-	ui->comboFilename->setCurrentText(m_settings->value("Save/filename_real").toString());
+	q4SetCurrentText(ui->comboFilename, m_settings->value("Save/filename_real").toString());
 
 	// Save settings
 	saveSettings();

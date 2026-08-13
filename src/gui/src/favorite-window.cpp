@@ -27,7 +27,7 @@ FavoriteWindow::FavoriteWindow(Profile *profile, Favorite favorite, QWidget *par
 	ui->tagLineEdit->setText(m_favorite.getName());
 	ui->noteSpinBox->setValue(m_favorite.getNote());
 	ui->lastViewedDateTimeEdit->setDateTime(m_favorite.getLastViewed());
-	ui->postFilteringLineEdit->setText(m_favorite.getPostFiltering().join(' '));
+	ui->postFilteringLineEdit->setText(m_favorite.getPostFiltering().join(" "));
 
 	QStringList sourceKeys = profile->getSites().keys();
 	ui->comboMonitoringSource->addItems(sourceKeys);

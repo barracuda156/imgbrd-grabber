@@ -101,7 +101,7 @@ QString SearchWindow::generateSearch(const QString &additional) const
 		parts.append("date:" + ui->lineDate->text());
 	}
 
-	return parts.join(' ');
+	return parts.join(" ");
 }
 
 void SearchWindow::setDate(QDate d)

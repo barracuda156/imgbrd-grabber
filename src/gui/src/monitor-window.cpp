@@ -21,7 +21,7 @@ MonitorWindow::MonitorWindow(Profile *profile, Monitor monitor, QWidget *parent)
 		ui->lineSearch->setEnabled(false);
 	}
 
-	ui->linePostFilters->setText(m_monitor.postFilters().join(' '));
+	ui->linePostFilters->setText(m_monitor.postFilters().join(" "));
 	ui->dateLastCheck->setDateTime(m_monitor.lastCheck().toLocalTime());
 	ui->spinInterval->setValue(qFloor(m_monitor.interval() / 60.0));
 	ui->spinDelay->setValue(qFloor(m_monitor.delay() / 60.0));

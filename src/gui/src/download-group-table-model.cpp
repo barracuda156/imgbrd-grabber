@@ -94,7 +94,7 @@ QVariant DownloadGroupTableModel::data(const QModelIndex &index, int role) const
 		case 5: return download.total == -1 ? "all" : QString::number(download.total);
 		case 6: return download.filename;
 		case 7: return download.path;
-		case 8: return download.postFiltering.join(' ');
+		case 8: return download.postFiltering.join(" ");
 		case 9: return download.getBlacklisted ? "true" : "false";
 		case 10: return download.galleriesCountAsOne ? "true" : "false";
 		// 11th column is managed by a delegate

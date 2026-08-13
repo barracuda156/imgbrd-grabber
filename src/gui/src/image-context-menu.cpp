@@ -43,12 +43,12 @@ ImageContextMenu::ImageContextMenu(QSettings *settings, QSharedPointer<Image> im
 
 void ImageContextMenu::copyAllTagsToClipboard()
 {
-	QApplication::clipboard()->setText(m_image->tagsString().join(' '));
+	QApplication::clipboard()->setText(m_image->tagsString().join(" "));
 }
 
 void ImageContextMenu::copyAllTagsWithNamespacesToClipboard()
 {
-	QApplication::clipboard()->setText(m_image->tagsString(true).join(' '));
+	QApplication::clipboard()->setText(m_image->tagsString(true).join(" "));
 }
 
 void ImageContextMenu::openInBrowser()

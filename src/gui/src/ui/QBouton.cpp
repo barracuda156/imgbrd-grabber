@@ -11,7 +11,7 @@ QBouton::QBouton(QVariant id, bool resizeInsteadOfCropping, bool smartSizeHint, 
 
 void QBouton::scale(const QPixmap &image, QSize bounds)
 {
-	const QSize size = image.size().scaled(bounds, Qt::KeepAspectRatio);
+	const QSize size = q4ScaledSize(image.size(), bounds, Qt::KeepAspectRatio);
 	if (size != image.size()) {
 		setIcon(image.scaled(bounds, Qt::KeepAspectRatio, Qt::SmoothTransformation));
 	} else {

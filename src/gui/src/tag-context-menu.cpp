@@ -168,7 +168,7 @@ void TagContextMenu::copyAllTagsToClipboard()
 		tags.append(tag.text());
 	}
 
-	QApplication::clipboard()->setText(tags.join(' '));
+	QApplication::clipboard()->setText(tags.join(" "));
 }
 void TagContextMenu::copyAllTagsWithNamespacesToClipboard()
 {
@@ -179,5 +179,5 @@ void TagContextMenu::copyAllTagsWithNamespacesToClipboard()
 		tags.append(nspace + tag.text());
 	}
 
-	QApplication::clipboard()->setText(tags.join(' '));
+	QApplication::clipboard()->setText(tags.join(" "));
 }

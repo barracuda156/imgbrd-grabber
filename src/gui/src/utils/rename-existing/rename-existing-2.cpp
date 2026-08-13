@@ -16,14 +16,14 @@ RenameExisting2::RenameExisting2(QList<RenameExistingFile> details, QString fold
 	ui->tableView->setModel(m_model);
 
 	QHeaderView *verticalHeader = ui->tableView->verticalHeader();
-	verticalHeader->setSectionResizeMode(QHeaderView::Fixed);
+	verticalHeader->setResizeMode(QHeaderView::Fixed);
 	verticalHeader->setDefaultSectionSize(50);
 
 	QHeaderView *headerView = ui->tableView->horizontalHeader();
-	headerView->setSectionResizeMode(QHeaderView::Interactive);
+	headerView->setResizeMode(QHeaderView::Interactive);
 	headerView->resizeSection(0, 50);
-	headerView->setSectionResizeMode(1, QHeaderView::Stretch);
-	headerView->setSectionResizeMode(2, QHeaderView::Stretch);
+	headerView->setResizeMode(1, QHeaderView::Stretch);
+	headerView->setResizeMode(2, QHeaderView::Stretch);
 }
 
 RenameExisting2::~RenameExisting2()

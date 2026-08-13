@@ -28,13 +28,13 @@ StartWindow::StartWindow(Profile *profile, QWidget *parent)
 	for (auto it = languages.constBegin(); it != languages.constEnd(); ++it) {
 		ui->comboLanguage->addItem(it.value(), it.key());
 	}
-	ui->comboLanguage->setCurrentText("English");
+	q4SetCurrentText(ui->comboLanguage, "English");
 
 	// Sources
 	QStringList sources = profile->getSites().keys();
 	ui->comboSource->addItems(sources);
 	if (sources.contains("safebooru.org")) {
-		ui->comboSource->setCurrentText("safebooru.org");
+		q4SetCurrentText(ui->comboSource, "safebooru.org");
 	}
 
 	// Default values

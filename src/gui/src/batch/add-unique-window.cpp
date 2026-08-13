@@ -178,7 +178,7 @@ void AddUniqueWindow::loadNext()
 void AddUniqueWindow::replyFinished(Page *p)
 {
 	if (p->images().isEmpty()) {
-		log(QString("No image found for search '%1'").arg(p->search().join(' ')), Logger::Warning);
+		log(QString("No image found for search '%1'").arg(p->search().join(" ")), Logger::Warning);
 		p->deleteLater();
 		next();
 		return;

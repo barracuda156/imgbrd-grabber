@@ -7,6 +7,7 @@
 #include <QSettings>
 #include <ui_tag-tab.h>
 #include "downloader/download-query-group.h"
+#include "helpers.h"
 #include "models/api/api.h"
 #include "models/api/api-endpoint.h"
 #include "models/page.h"
@@ -208,7 +209,7 @@ bool TagTab::read(const QJsonObject &json, bool preload)
 	for (auto tag : jsonTags) {
 		tags.append(tag.toString());
 	}
-	setTags(tags.join(' '), preload);
+	setTags(tags.join(" "), preload);
 
 	setLocked(json["isLocked"].toBool());
 
@@ -379,6 +380,6 @@ void TagTab::setSources(const QList<Site *> &sources)
 		for (const QString &key : commonEndpointsWithName) {
 			ui->comboEndpoint->addItem(endpointNames[key], key);
 		}
-		ui->comboEndpoint->setCurrentText(activeEndpoint);
+		q4SetCurrentText(ui->comboEndpoint, activeEndpoint);
 	}
 }

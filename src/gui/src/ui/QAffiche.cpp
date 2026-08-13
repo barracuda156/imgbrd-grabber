@@ -53,7 +53,7 @@ void QAffiche::mouseReleaseEvent(QMouseEvent *event)
 	QLabel::mouseReleaseEvent(event);
 }
 
-void QAffiche::enterEvent(QEnterEvent *event)
+void QAffiche::enterEvent(QEvent *event)
 {
 	emit mouseOver();
 	emit mouseOver(m_id.toInt());
@@ -76,7 +76,7 @@ void QAffiche::resizeEvent(QResizeEvent *event)
 		const QSize &movieSize = mov->currentPixmap().size();
 		const QSize &newSize = event->size();
 		if (newSize.width() < movieSize.width() || newSize.height() < movieSize.height()) {
-			mov->setScaledSize(movieSize.scaled(newSize, Qt::KeepAspectRatio));
+			mov->setScaledSize(q4ScaledSize(movieSize, newSize, Qt::KeepAspectRatio));
 		}
 	}
 }

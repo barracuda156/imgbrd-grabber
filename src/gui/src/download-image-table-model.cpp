@@ -70,10 +70,10 @@ QVariant DownloadImageTableModel::data(const QModelIndex &index, int role) const
 		case 0: return QString::number(img->id());
 		case 1: return img->md5();
 		case 2: return img->token<QString>("rating");
-		case 3: return img->tagsString().join(' ');
+		case 3: return img->tagsString().join(" ");
 		case 4: return img->fileUrl().toString();
 		case 5: return img->createdAt();
-		case 6: return img->search().join(' ');
+		case 6: return img->search().join(" ");
 		case 7: return download.site->url();
 		case 8: return download.filename;
 		case 9: return download.path;
