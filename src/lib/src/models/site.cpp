@@ -8,6 +8,7 @@
 #include <QNetworkDiskCache>
 #include <QSettings>
 #include <QStringList>
+#include <QUuid>
 #include <utility>
 #include "functions.h"
 #include "logger.h"
