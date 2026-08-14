@@ -996,7 +996,9 @@ void DownloadsTab::getAllGetImageSaved(const QSharedPointer<Image> &img, QList<I
 						drive = rootPath;
 					#endif
 				#else
-					isDriveFull = false;
+					const qint64 avail = q4BytesAvailable(QFileInfo(re.path).absolutePath());
+					isDriveFull = avail >= 0 && (avail < img->fileSize() || avail < 20 * 1024 * 1024);
+					drive = QFileInfo(re.path).absolutePath();
 				#endif
 
 				QString msg;

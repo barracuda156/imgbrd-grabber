@@ -11,6 +11,8 @@
 #include <QSet>
 #include <cstdio>
 
+#include "qt4compat.h"
+
 static int failures = 0;
 static int checks = 0;
 #define CHECK(cond) do { ++checks; if (!(cond)) { ++failures; \
@@ -143,6 +145,12 @@ int main(int argc, char *argv[])
 			checks -= 1; // count the loop as one check
 		}
 		checks += 1;
+	}
+
+	// q4BytesAvailable
+	{
+		CHECK(q4BytesAvailable(QDir::temp().absolutePath()) > 0);
+		CHECK_EQ(q4BytesAvailable(QString("/no/such/path/hopefully")), qint64(-1));
 	}
 
 	std::printf("%d checks, %d failures\n", checks, failures);

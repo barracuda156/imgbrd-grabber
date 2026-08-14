@@ -105,6 +105,14 @@ inline QString urlFileName(const QUrl &url)
 	return path.mid(path.lastIndexOf(QLatin1Char('/')) + 1);
 }
 
+// QStorageInfo::bytesAvailable() (Qt 5.4). Only the one call site in
+// downloads-tab.cpp's drive-full check needs it, so this is a plain free
+// function (statvfs()) rather than a QStorageInfo-shaped class. Declared here
+// like the other free-function shims above; defined out-of-line in
+// qt4diskspace.cpp since it needs <sys/statvfs.h>, which the rest of this
+// force-included header deliberately avoids pulling in.
+qint64 q4BytesAvailable(const QString &dirPath);
+
 // QMap initializer_list construction (Qt 5.1). A constructor can't be shimmed
 // onto Qt4's QMap, so brace-table call sites build through this instead:
 //   static const QMap<K, V> m = q4Map<K, V>({{ key, value }, ...});
