@@ -653,15 +653,18 @@ void OptionsWindow::addFilename(const QString &condition, const QString &filenam
 	auto *buttonDown = new QPushButton(QIcon(":/images/icons/arrow-down.png"), "");
 	auto *buttonRemove = new QPushButton(QIcon(":/images/icons/remove.png"), "");
 
-	connect(buttonUp, &QPushButton::clicked, [=]() {
+	// Qt4's signals: macro expands to protected (Qt5/6: public), so the PMF
+	// form can't be taken from outside the class; connectFunctor() resolves
+	// the signal by name through the meta-object system instead.
+	connectFunctor(buttonUp, SIGNAL(clicked()), this, [=]() {
 		const int index = m_filenamesConditions.indexOf(leCondition);
 		swapConditionals(index, index - 1);
 	});
-	connect(buttonDown, &QPushButton::clicked, [=]() {
+	connectFunctor(buttonDown, SIGNAL(clicked()), this, [=]() {
 		const int index = m_filenamesConditions.indexOf(leCondition);
 		swapConditionals(index, index + 1);
 	});
-	connect(buttonRemove, &QPushButton::clicked, [=]() {
+	connectFunctor(buttonRemove, SIGNAL(clicked()), this, [=]() {
 		removeConditional(m_filenamesConditions.indexOf(leCondition));
 	});
 
@@ -685,18 +688,20 @@ void OptionsWindow::addFilename(const QString &condition, const QString &filenam
 
 void OptionsWindow::swapConditionals(const int a, const int b)
 {
-	m_filenamesConditions.swapItemsAt(a, b);
-	m_filenamesFilenames.swapItemsAt(a, b);
-	m_filenamesFolders.swapItemsAt(a, b);
-	m_filenamesButtonsUp.swapItemsAt(a, b);
-	m_filenamesButtonsDown.swapItemsAt(a, b);
+	// QList::swapItemsAt(a, b) is Qt 5.13; Qt4's two-index swap() is the same
+	// index-swap semantics (its single-arg swap(QList&) overload is unrelated).
+	m_filenamesConditions.swap(a, b);
+	m_filenamesFilenames.swap(a, b);
+	m_filenamesFolders.swap(a, b);
+	m_filenamesButtonsUp.swap(a, b);
+	m_filenamesButtonsDown.swap(a, b);
 
 	const int low = qMin(a, b);
 	const int high = qMax(a, b);
 	auto *itemHigh = ui->layoutConditionals->takeAt(high);
 	auto *itemLow = ui->layoutConditionals->takeAt(low);
-	ui->layoutConditionals->insertItem(low, itemHigh);
-	ui->layoutConditionals->insertItem(high, itemLow);
+	q4InsertLayoutItem(ui->layoutConditionals, low, itemHigh);
+	q4InsertLayoutItem(ui->layoutConditionals, high, itemLow);
 
 	updateConditionalButtons();
 }
@@ -1298,8 +1303,8 @@ void OptionsWindow::save()
 	settings->setValue("useQtUserAgent", ui->checkUseQtUserAgent->isChecked());
 	settings->setValue("userAgent", ui->lineUserAgent->text());
 	static const QRegularExpression rxSplitComma(R"(\s*,\s*)");
-	settings->setValue("extensionRotationStatic", ui->lineExtensionRotatorStatic->text().split(rxSplitComma));
-	settings->setValue("extensionRotationAnimated", ui->lineExtensionRotatorAnimated->text().split(rxSplitComma));
+	settings->setValue("extensionRotationStatic", splitRegex(ui->lineExtensionRotatorStatic->text(), rxSplitComma));
+	settings->setValue("extensionRotationAnimated", splitRegex(ui->lineExtensionRotatorAnimated->text(), rxSplitComma));
 
 	const QStringList starts { "none", "loadfirst", "restore" };
 	settings->setValue("start", starts.at(ui->comboStart->currentIndex()));

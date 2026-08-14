@@ -5,9 +5,11 @@
 #include <QVariant>
 
 
+class QBoxLayout;
 class QComboBox;
 class QDialog;
 class QLayout;
+class QLayoutItem;
 class QSettings;
 class QTabBar;
 class QTabWidget;
@@ -33,6 +35,13 @@ QTabBar *q4TabBar(QTabWidget *tabWidget);
 // static (minus the optional args this project doesn't use); returns an
 // empty string on cancel, matching Qt5's ok==nullptr/no-initial-text case.
 QString q4GetMultiLineText(QWidget *parent, const QString &title, const QString &label);
+// QBoxLayout::insertItem() was made public in Qt 5/6; Qt4's is protected. A
+// throwaway subclass that only relaxes access (adds no members) is safe to
+// static_cast a QBoxLayout* through, same trick as SleeperThread/QThread.
+void q4InsertLayoutItem(QBoxLayout *layout, int index, QLayoutItem *item);
+// Qt4 has no HiDPI/device-pixel-ratio concept at all (added Qt 5.0); it
+// always renders at 1x, so this is the correct stand-in, not a placeholder.
+qreal q4DevicePixelRatio();
 
 QString baseStyle(const QSettings *settings);
 bool isDarkTheme(const QSettings *settings);

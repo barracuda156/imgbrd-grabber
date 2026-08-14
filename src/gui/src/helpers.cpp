@@ -1,4 +1,5 @@
 #include "helpers.h"
+#include <QBoxLayout>
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -160,4 +161,23 @@ QString q4GetMultiLineText(QWidget *parent, const QString &title, const QString 
 		return QString();
 	}
 	return textEdit->toPlainText();
+}
+
+namespace
+{
+	class Q4BoxLayoutAccess : public QBoxLayout
+	{
+		public:
+			using QBoxLayout::insertItem;
+	};
+}
+
+void q4InsertLayoutItem(QBoxLayout *layout, int index, QLayoutItem *item)
+{
+	static_cast<Q4BoxLayoutAccess *>(layout)->insertItem(index, item);
+}
+
+qreal q4DevicePixelRatio()
+{
+	return 1.0;
 }

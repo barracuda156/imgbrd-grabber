@@ -3,6 +3,7 @@
 #include <QPainterPath>
 #include <QPaintEvent>
 #include <QtMath>
+#include "helpers.h"
 
 
 QBouton::QBouton(QVariant id, bool resizeInsteadOfCropping, bool smartSizeHint, int border, QColor color, QWidget *parent)
@@ -132,7 +133,7 @@ QSize QBouton::getIconSize(int regionWidth, int regionHeight, bool wOnly) const
 	int h = iconSize().height();
 
 	if (wOnly && w <= regionWidth) {
-		return iconSize() / devicePixelRatio();
+		return iconSize() / q4DevicePixelRatio();
 	}
 
 	// Calculate ratio to resize by keeping proportions

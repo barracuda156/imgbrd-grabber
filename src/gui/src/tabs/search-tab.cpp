@@ -852,7 +852,7 @@ QWidget *SearchTab::createImageThumbnail()
 
 	if (fixedWidthLayout) {
 		const int dim = imageSize + borderSize * 2;
-		w->setFixedSize(QSize(dim, dim)  / devicePixelRatio());
+		w->setFixedSize(QSize(dim, dim) / q4DevicePixelRatio());
 	}
 
 	return w;

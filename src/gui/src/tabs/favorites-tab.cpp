@@ -167,8 +167,8 @@ void FavoritesTab::updateFavorites()
 
 			QPixmap img = fav.getImage();
 			auto *image = new QBouton(fav.getName(), resizeInsteadOfCropping, false, 0, QColor(), this);
-				image->scale(img, QSize(imageSize, imageSize) / devicePixelRatio());
-				image->setFixedSize(QSize(dim, dim) / devicePixelRatio());
+				image->scale(img, QSize(imageSize, imageSize) / q4DevicePixelRatio());
+				image->setFixedSize(QSize(dim, dim) / q4DevicePixelRatio());
 				image->setFlat(true);
 				image->setToolTip(xt);
 				connect(image, SIGNAL(rightClick(QString)), this, SLOT(favoriteProperties(QString)));

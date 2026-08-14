@@ -1,5 +1,6 @@
 #include "fixed-size-grid-layout.h"
 #include <QWidget>
+#include "helpers.h"
 
 
 FixedSizeGridLayout::FixedSizeGridLayout(QWidget *parent, int hSpacing, int vSpacing)
@@ -125,7 +126,7 @@ void FixedSizeGridLayout::setGeometry(const QRect &rect)
 
 int FixedSizeGridLayout::doLayout(QRect rect, bool testOnly) const
 {
-	const int fixedWidth = m_fixedWidth / parentWidget()->devicePixelRatio();
+	const int fixedWidth = m_fixedWidth / q4DevicePixelRatio();
 
 	int left, top, right, bottom;
 	getContentsMargins(&left, &top, &right, &bottom);

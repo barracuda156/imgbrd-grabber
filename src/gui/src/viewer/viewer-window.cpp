@@ -923,8 +923,10 @@ void ViewerWindow::update(bool onlySize, bool force)
 		return;
 	}
 
-	m_displayImage.setDevicePixelRatio(m_labelImage->devicePixelRatio());
-	const QSize labelSize = m_labelImage->size() * m_labelImage->devicePixelRatio();
+	// QPixmap::setDevicePixelRatio/QWidget::devicePixelRatio are Qt 5.0; Qt4
+	// has no HiDPI concept at all (always renders 1x), so the ratio is
+	// always 1 and setDevicePixelRatio() would be a no-op - dropped.
+	const QSize labelSize = m_labelImage->size() * q4DevicePixelRatio();
 	const bool needScaling = m_settings->value("Viewer/scaleUp", false).toBool()
 		|| m_displayImage.width() > labelSize.width()
 		|| m_displayImage.height() > labelSize.height();
