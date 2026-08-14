@@ -18,6 +18,7 @@
 #include <QtConcurrent>
 #include <ui_options-window.h>
 #include <algorithm>
+#include <qmath.h>
 #include "analytics.h"
 #include "backup.h"
 #include "custom-buttons.h"
@@ -26,6 +27,7 @@
 #include "external/image-magick.h"
 #include "functions.h"
 #include "filename/conditional-filename.h"
+#include "functor-slot.h"
 #include "helpers.h"
 #include "language-loader.h"
 #include "logger.h"
@@ -145,7 +147,10 @@ OptionsWindow::OptionsWindow(Profile *profile, ThemeLoader *themeLoader, QWidget
 		return FFmpeg::version();
 	});
 	auto *ffmpegVersionWatcher = new QFutureWatcher<QString>(this);
-	connect(ffmpegVersionWatcher, &QFutureWatcher<QString>::finished, [=]() {
+	// Qt4's signals: macro expands to protected (Qt5/6: public), so the PMF
+	// form can't be taken from outside the class; connectFunctor() resolves
+	// the signal by name through the meta-object system instead.
+	connectFunctor(ffmpegVersionWatcher, SIGNAL(finished()), this, [=]() {
 		m_ffmpegVersion = ffmpegVersion.result();
 		ui->labelConversionFFmpegVersion->setText(m_ffmpegVersion.isEmpty() ? tr("FFmpeg not found") : m_ffmpegVersion);
 		if (m_ffmpegVersion.isEmpty()) {
@@ -162,7 +167,7 @@ OptionsWindow::OptionsWindow(Profile *profile, ThemeLoader *themeLoader, QWidget
 		return ImageMagick::version();
 	});
 	auto *imageMagickVersionWatcher = new QFutureWatcher<QString>(this);
-	connect(imageMagickVersionWatcher, &QFutureWatcher<QString>::finished, [=]() {
+	connectFunctor(imageMagickVersionWatcher, SIGNAL(finished()), this, [=]() {
 		m_imageMagickVersion = imageMagickVersion.result();
 		ui->labelConversionImageMagickVersion->setText(m_imageMagickVersion.isEmpty() ? tr("ImageMagick not found") : m_imageMagickVersion);
 		if (m_imageMagickVersion.isEmpty()) {
@@ -236,7 +241,7 @@ OptionsWindow::OptionsWindow(Profile *profile, ThemeLoader *themeLoader, QWidget
 		return Exiftool::version();
 	});
 	auto *watcher = new QFutureWatcher<QString>(this);
-	connect(watcher, &QFutureWatcher<QString>::finished, [=]() {
+	connectFunctor(watcher, SIGNAL(finished()), this, [=]() {
 		const QString &version = future.result();
 		ui->labelMetadataExiftoolVersion->setText(version.isEmpty() ? tr("exiftool not found") : version);
 		if (version.isEmpty()) {
@@ -482,7 +487,11 @@ OptionsWindow::OptionsWindow(Profile *profile, ThemeLoader *themeLoader, QWidget
 		ui->keyViewerSaveNQuitFav->setKeySequence(getKeySequence(settings, "keySaveNQuitFav", Qt::CTRL | Qt::ALT | Qt::Key_W));
 		ui->keyViewerOpenFav->setKeySequence(getKeySequence(settings, "keyOpenFav", Qt::CTRL | Qt::ALT | Qt::Key_O));
 		ui->keyViewerToggleSlideshow->setKeySequence(getKeySequence(settings, "keyToggleSlideshow", Qt::Key_Space));
-		ui->keyViewerToggleFullscreen->setKeySequence(getKeySequence(settings, "keyToggleFullscreen", QKeySequence::FullScreen, Qt::Key_F11));
+		// QKeySequence::FullScreen (Qt 5.2) doesn't exist in Qt4's
+		// StandardKey enum; it has no platform key bindings there anyway
+		// (getKeySequence's 4-arg overload would just fall back to this
+		// same altDefault), so call the 3-arg overload directly.
+		ui->keyViewerToggleFullscreen->setKeySequence(getKeySequence(settings, "keyToggleFullscreen", Qt::Key_F11));
 		ui->keyViewerDataToClipboard->setKeySequence(getKeySequence(settings, "keyDataToClipboard", QKeySequence::Copy, Qt::CTRL | Qt::SHIFT | Qt::Key_C));
 		ui->keyViewerOpenInBrowser->setKeySequence(getKeySequence(settings, "keyOpenInBrowser"));
 	settings->endGroup();
@@ -764,12 +773,12 @@ void OptionsWindow::reloadSourceRegistries()
 		label->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 
 		auto *buttonView = new QPushButton(tr("View"));
-		connect(buttonView, &QPushButton::clicked, [=]() {
+		connectFunctor(buttonView, SIGNAL(clicked()), this, [=]() {
 			(new SourceRegistryWindow(sourceRegistry, this))->show();
 		});
 
 		auto *buttonDelete = new QPushButton(tr("Remove"));
-		connect(buttonDelete, &QPushButton::clicked, [=]() {
+		connectFunctor(buttonDelete, SIGNAL(clicked()), this, [=]() {
 			m_profile->removeSourceRegistry(sourceRegistry);
 		});
 
@@ -791,7 +800,7 @@ void OptionsWindow::addSourceRegistry()
 
 	auto *sourceRegistry = new SourceRegistry(url);
 	auto receiver = new QObject(this);
-	connect(sourceRegistry, &SourceRegistry::loaded, receiver, [=](bool ok) {
+	connectFunctorBool(sourceRegistry, SIGNAL(loaded(bool)), receiver, [=](bool ok) {
 		receiver->deleteLater();
 		if (ok) {
 			m_profile->addSourceRegistry(sourceRegistry);
@@ -1396,7 +1405,11 @@ void OptionsWindow::save()
 			QString op;
 			while (!pth.exists() && pth.path() != op) {
 				op = pth.path();
-				pth.setPath(pth.path().remove(QRegularExpression("/([^/]+)$")));
+				// QString::remove(const QRegularExpression &) (Qt 5.0) can't
+				// be shimmed onto QString; removeRegex() needs a named
+				// lvalue too (pth.path() returns by value).
+				QString trimmedPath = pth.path();
+				pth.setPath(removeRegex(trimmedPath, QRegularExpression("/([^/]+)$")));
 			}
 			if (pth.path() == op) {
 				error(this, tr("An error occured creating the save folder."));
@@ -1411,7 +1424,11 @@ void OptionsWindow::save()
 			QString op;
 			while (!pth.exists() && pth.path() != op) {
 				op = pth.path();
-				pth.setPath(pth.path().remove(QRegularExpression("/([^/]+)$")));
+				// QString::remove(const QRegularExpression &) (Qt 5.0) can't
+				// be shimmed onto QString; removeRegex() needs a named
+				// lvalue too (pth.path() returns by value).
+				QString trimmedPath = pth.path();
+				pth.setPath(removeRegex(trimmedPath, QRegularExpression("/([^/]+)$")));
 			}
 			if (pth.path() == op) {
 				error(this, tr("An error occured creating the favorites save folder."));
@@ -1659,7 +1676,11 @@ void OptionsWindow::save()
 		settings->setValue("type", ptypes.at(ui->comboProxyType->currentIndex()));
 		QStringList hostNameTemp = ui->lineProxyHostName->text().split(':');
 		if (hostNameTemp.size() > 1 && hostNameTemp.last().toUShort() > 0) {
-			settings->setValue("hostName", hostNameTemp.mid(0, hostNameTemp.size() - 1).join(":"));
+			// QStringList::mid() is redeclared in Qt5/6 to return QStringList
+			// (not the base QList<QString>::mid()'s return type); Qt4 lacks
+			// that redeclaration, so plain QList<QString> comes back here,
+			// which has no join(). Wrap it back into a QStringList.
+			settings->setValue("hostName", QStringList(hostNameTemp.mid(0, hostNameTemp.size() - 1)).join(":"));
 			settings->setValue("port", hostNameTemp.last().toUShort());
 		} else {
 			settings->setValue("hostName", ui->lineProxyHostName->text());
@@ -1735,7 +1756,15 @@ void OptionsWindow::initButtonSettingPairs()
 
 	for (const QGroupBox *buttonGroup : buttonGroups) {
 		auto *checker = buttonGroup->findChild<QCheckBox*>(); // May break if buttonGroup contains more than one QCheckBox
-		QSpinBox *positionSpinner = buttonGroup->findChildren<QSpinBox*>(match).front();
+		// QObject::findChildren<T>(const QRegularExpression &) is Qt 5.0+;
+		// Qt4 only has the QString/QRegExp overloads. Filter by hand instead.
+		QSpinBox *positionSpinner = nullptr;
+		for (QSpinBox *spinner : buttonGroup->findChildren<QSpinBox *>()) {
+			if (match.match(spinner->objectName()).hasMatch()) {
+				positionSpinner = spinner;
+				break;
+			}
+		}
 
 		m_buttonSettingPairs.append(QPair<QCheckBox*, QSpinBox*>(
 			checker,
@@ -2042,7 +2071,9 @@ void OptionsWindow::checkAllSpinners()
 			(100 - 255) * (static_cast<float>(checkVal) / m_buttonSettingPairs.size()) + 255, // Green normalised between 100 and 255.
 			0
 		);
-		std::string alarmStyle("background-color:" + alarmBack.name(QColor::HexRgb).toStdString() + ";color:black;");
+		// QColor::name(NameFormat) (Qt 5.2); Qt4's name() takes no argument
+		// and always returns the same "#RRGGBB" format HexRgb requests.
+		std::string alarmStyle("background-color:" + alarmBack.name().toStdString() + ";color:black;");
 
 		// Set the alert style on relevant spinners
 		for (auto *it : numberMatches) {
