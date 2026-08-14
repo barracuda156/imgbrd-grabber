@@ -88,7 +88,9 @@ ViewerWindow::ViewerWindow(QList<QSharedPointer<Image>> images, const QSharedPoi
 		auto *openFav = new QShortcut(getKeySequence(m_settings, "keyOpenFav", Qt::CTRL | Qt::ALT | Qt::Key_O), this);
 			connect(openFav, &QShortcut::activated, this, [this]{openSaveDir(true);});
 
-		auto *toggleFullscreen = new QShortcut(getKeySequence(m_settings, "keyToggleFullscreen", QKeySequence::FullScreen, Qt::Key_F11), this);
+		// QKeySequence::FullScreen (Qt 5.2) doesn't exist in Qt4's
+		// StandardKey enum and has no platform key bindings there anyway.
+		auto *toggleFullscreen = new QShortcut(getKeySequence(m_settings, "keyToggleFullscreen", Qt::Key_F11), this);
 			connect(toggleFullscreen, SIGNAL(activated()), this, SLOT(toggleFullScreen()));
 		auto *copyDataToClipboard = new QShortcut(getKeySequence(m_settings, "keyDataToClipboard", QKeySequence::Copy, Qt::CTRL | Qt::SHIFT | Qt::Key_C), this);
 			connect(copyDataToClipboard, SIGNAL(activated()), this, SLOT(copyImageDataToClipboard()));
@@ -1145,7 +1147,7 @@ void ViewerWindow::fullScreen()
 	m_settings->beginGroup("Viewer/Shortcuts"); // Could probably just use the variables already initialised when this ViewerWindow was constructed.
 		auto *quit = new QShortcut(getKeySequence(m_settings, "keyQuit", Qt::Key_Escape), m_fullScreen);
 			connect(quit, SIGNAL(activated()), this, SLOT(unfullScreen()));
-		auto *toggleFullscreen = new QShortcut(getKeySequence(m_settings, "keyToggleFullscreen", QKeySequence::FullScreen, Qt::Key_F11), m_fullScreen);
+		auto *toggleFullscreen = new QShortcut(getKeySequence(m_settings, "keyToggleFullscreen", Qt::Key_F11), m_fullScreen);
 			connect(toggleFullscreen, SIGNAL(activated()), this, SLOT(unfullScreen()));
 		auto *prev = new QShortcut(getKeySequence(m_settings, "keyPrev", Qt::Key_Left), m_fullScreen);
 			connect(prev, SIGNAL(activated()), this, SLOT(previous()));
