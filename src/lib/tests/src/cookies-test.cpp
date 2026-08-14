@@ -1,5 +1,4 @@
 #include <QString>
-#include <QTimeZone>
 #include "catch.h"
 #include "cookies.h"
 
@@ -43,7 +42,7 @@ TEST_CASE("Cookies")
 			REQUIRE(result[0].name() == "Foo");
 			REQUIRE(result[0].value() == "Bar");
 			REQUIRE(result[0].domain().isEmpty());
-			REQUIRE(result[0].expirationDate() == QDateTime(QDate(2026, 12, 4), QTime(17, 30, 11), QTimeZone::UTC));
+			REQUIRE(result[0].expirationDate() == QDateTime(QDate(2026, 12, 4), QTime(17, 30, 11), Qt::UTC));
 
 			REQUIRE(result[1].name() == "Key");
 			REQUIRE(result[1].value() == "Value");
@@ -138,7 +137,7 @@ TEST_CASE("Cookies")
 			REQUIRE(result[0].name() == "name");
 			REQUIRE(result[0].value() == "value");
 			REQUIRE(result[0].isSecure());
-			REQUIRE(result[0].expirationDate() == QDateTime(QDate(2026, 4, 28), QTime(17, 30, 2), QTimeZone::UTC));
+			REQUIRE(result[0].expirationDate() == QDateTime(QDate(2026, 4, 28), QTime(17, 30, 2), Qt::UTC));
 
 			REQUIRE(result[1].name() == "no_value");
 			REQUIRE(result[1].value() == "");

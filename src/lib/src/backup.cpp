@@ -111,10 +111,10 @@ bool loadBackup(Profile *profile, const QString &filePath)
 	}
 
 	// Directories
-	static const QMap<QString, QString> backupDirs {
+	static const QMap<QString, QString> backupDirs = q4Map<QString, QString>({
 		{"thumbs/", savePath("thumbs")},
 		{"webservices/", profile->getPath() + "/webservices/"},
-	};
+	});
 	for (auto it = backupDirs.constBegin(); it != backupDirs.constEnd(); ++it) {
 		const QString source = tmpDir.filePath(it.key());
 		const QString &target = it.value();

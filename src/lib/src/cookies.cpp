@@ -5,7 +5,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
-#include <QTimeZone>
 
 #include "logger.h"
 
@@ -76,7 +75,10 @@ QList<QNetworkCookie> loadCookiesFromJson(const QString &json)
 			cookie.setSecure(cookieObj.value("secure").toBool());
 		}
 		if (cookieObj.contains("expirationDate")) {
-			cookie.setExpirationDate(QDateTime::fromSecsSinceEpoch(cookieObj.value("expirationDate").toDouble(), QTimeZone::UTC));
+			// QDateTime::fromSecsSinceEpoch(secs, QTimeZone) is Qt 5.8/5.2;
+			// Qt4 only has fromMSecsSinceEpoch(), always UTC-instant, plus
+			// an explicit .toUTC() for the returned QDateTime's time spec.
+			cookie.setExpirationDate(QDateTime::fromMSecsSinceEpoch(qint64(cookieObj.value("expirationDate").toDouble()) * 1000).toUTC());
 		}
 
 		cookies.append(cookie);
@@ -96,7 +98,7 @@ QList<QNetworkCookie> loadCookiesFromTxt(const QString &txt)
 
 	QList<QNetworkCookie> cookies;
 
-	const QStringList pairs = txt.split(separator, Qt::SkipEmptyParts);
+	const QStringList pairs = splitRegex(txt, separator, Qt::SkipEmptyParts);
 	for (const QString &pair : pairs) {
 		const QStringList parts = pair.trimmed().split('=');
 		if (parts.count() == 2) {
@@ -133,7 +135,7 @@ QList<QNetworkCookie> loadCookiesFromNetscape(const QString &txt)
 		cookie.setPath(parts[2]);
 		cookie.setSecure(parts[3] == "TRUE");
 		if (!parts[4].isEmpty() && parts[4] != "0") {
-			cookie.setExpirationDate(QDateTime::fromSecsSinceEpoch(parts[4].toLongLong(), QTimeZone::UTC));
+			cookie.setExpirationDate(QDateTime::fromMSecsSinceEpoch(parts[4].toLongLong() * 1000).toUTC());
 		}
 		if (!parts[5].isEmpty()) {
 			cookie.setName(parts[5].toLatin1());

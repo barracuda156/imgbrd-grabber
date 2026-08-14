@@ -234,4 +234,27 @@ inline bool containsRegex(const QString &subject, const QRegularExpression &re)
 	return re.match(subject).hasMatch();
 }
 
+// QString::split(const QRegularExpression &) (Qt 5.0). A member can't be
+// shimmed onto QString, so call sites use this free function instead.
+inline QStringList splitRegex(const QString &subject, const QRegularExpression &re,
+	QString::SplitBehavior behavior = QString::KeepEmptyParts)
+{
+	QStringList result;
+	int lastEnd = 0;
+	QRegularExpressionMatchIterator it = re.globalMatch(subject);
+	while (it.hasNext()) {
+		const QRegularExpressionMatch match = it.next();
+		const QString piece = subject.mid(lastEnd, match.capturedStart() - lastEnd);
+		if (behavior == QString::KeepEmptyParts || !piece.isEmpty()) {
+			result += piece;
+		}
+		lastEnd = match.capturedEnd();
+	}
+	const QString tail = subject.mid(lastEnd);
+	if (behavior == QString::KeepEmptyParts || !tail.isEmpty()) {
+		result += tail;
+	}
+	return result;
+}
+
 #endif // QT4COMPAT_QREGULAREXPRESSION4_H

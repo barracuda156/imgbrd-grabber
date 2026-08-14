@@ -265,7 +265,7 @@ void Profile::sync()
 	m_md5s->sync();
 
 	// Custom auto-complete
-	safeWriteFile(m_path + "/wordsc.txt", m_customAutoComplete.join('\n').toUtf8());
+	safeWriteFile(m_path + "/wordsc.txt", m_customAutoComplete.join("\n").toUtf8());
 
 	// Update commands settings
 	auto *oldCommands = m_commands;
