@@ -144,7 +144,10 @@ void PoolTab::getPage()
 	const bool unloaded = m_settings->value("getunloadedpages", false).toBool();
 
 	const QString &ste = ui->comboSites->currentText();
-	const auto &page = unloaded ? (m_pages.contains(ste) ? m_pages[ste].first() : QSharedPointer<Page>()) : m_pages.first().first();
+	// QMap::first() (Qt 5.10); Qt4's QMap only has iterator access. The
+	// QList<QSharedPointer<Page>>::first() calls are fine as-is - QList has
+	// always had first()/last(), that's not a Qt5.10-only addition.
+	const auto &page = unloaded ? (m_pages.contains(ste) ? m_pages[ste].first() : QSharedPointer<Page>()) : m_pages.constBegin()->first();
 	if (page.isNull()) {
 		return;
 	}
@@ -161,7 +164,10 @@ void PoolTab::getAll()
 	const bool unloaded = m_settings->value("getunloadedpages", false).toBool();
 
 	const QString &ste = ui->comboSites->currentText();
-	const auto &page = unloaded ? (m_pages.contains(ste) ? m_pages[ste].first() : QSharedPointer<Page>()) : m_pages.first().first();
+	// QMap::first() (Qt 5.10); Qt4's QMap only has iterator access. The
+	// QList<QSharedPointer<Page>>::first() calls are fine as-is - QList has
+	// always had first()/last(), that's not a Qt5.10-only addition.
+	const auto &page = unloaded ? (m_pages.contains(ste) ? m_pages[ste].first() : QSharedPointer<Page>()) : m_pages.constBegin()->first();
 	if (page.isNull()) {
 		return;
 	}
