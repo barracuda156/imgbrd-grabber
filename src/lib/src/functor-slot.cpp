@@ -34,6 +34,18 @@ class FunctorSlotBool : public QObject
 		std::function<void(bool)> m_fn;
 };
 
+class FunctorSlotBoolBool : public QObject
+{
+	Q_OBJECT
+	public:
+		FunctorSlotBoolBool(QObject *parent, std::function<void(bool, bool)> fn)
+			: QObject(parent), m_fn(std::move(fn)) {}
+	public slots:
+		void invoke(bool v1, bool v2) { m_fn(v1, v2); }
+	private:
+		std::function<void(bool, bool)> m_fn;
+};
+
 class FunctorSlotInt : public QObject
 {
 	Q_OBJECT
@@ -166,6 +178,13 @@ QObject *connectFunctorBool(QObject *sender, const char *signal, QObject *contex
 {
 	auto *slot = new FunctorSlotBool(context, std::move(fn));
 	QObject::connect(sender, signal, slot, SLOT(invoke(bool)));
+	return slot;
+}
+
+QObject *connectFunctorBoolBool(QObject *sender, const char *signal, QObject *context, std::function<void(bool, bool)> fn)
+{
+	auto *slot = new FunctorSlotBoolBool(context, std::move(fn));
+	QObject::connect(sender, signal, slot, SLOT(invoke(bool,bool)));
 	return slot;
 }
 

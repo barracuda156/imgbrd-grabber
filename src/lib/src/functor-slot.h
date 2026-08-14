@@ -34,6 +34,7 @@ class Source;
 
 QObject *connectFunctor(QObject *sender, const char *signal, QObject *context, std::function<void()> fn);
 QObject *connectFunctorBool(QObject *sender, const char *signal, QObject *context, std::function<void(bool)> fn);
+QObject *connectFunctorBoolBool(QObject *sender, const char *signal, QObject *context, std::function<void(bool, bool)> fn);
 QObject *connectFunctorInt(QObject *sender, const char *signal, QObject *context, std::function<void(int)> fn);
 QObject *connectFunctorString(QObject *sender, const char *signal, QObject *context, std::function<void(const QString &)> fn);
 QObject *connectFunctorProgress(QObject *sender, const char *signal, QObject *context, std::function<void(qint64, qint64)> fn);

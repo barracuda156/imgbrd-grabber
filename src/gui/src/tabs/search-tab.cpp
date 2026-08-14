@@ -13,6 +13,7 @@
 #include "downloader/image-downloader.h"
 #include "filename/filename.h"
 #include "functions.h"
+#include "functor-slot.h"
 #include "helpers.h"
 #include "image-context-menu.h"
 #include "logger.h"
@@ -252,7 +253,8 @@ QStringList SearchTab::reasonsToFail(Page *page, const QStringList &completion, 
 
 		if (c > 0) {
 			QStringList res = results.values(), cl = clean.values();
-			*meant = QString(R"(<a href="%1" style="color:black;text-decoration:none;">%2</a>)").arg(cl.join(" ").toHtmlEscaped(), res.join(" "));
+			// QString::toHtmlEscaped (Qt 5.0); qt4compat.h's free-function shim.
+			*meant = QString(R"(<a href="%1" style="color:black;text-decoration:none;">%2</a>)").arg(toHtmlEscaped(cl.join(" ")), res.join(" "));
 		}
 	}
 
@@ -756,7 +758,7 @@ void SearchTab::setMergedLabelText(QLabel *txt, const QList<QSharedPointer<Image
 		for (const auto &ps : qAsConst(m_pages)) {
 			const auto &p = ps.last();
 			if (p->isValid()) {
-				links += QString(!links.isEmpty() ? ", " : QString()) + "<a href=\"" + p->url().toString().toHtmlEscaped() + "\">" + p->site()->name() + "</a>";
+				links += QString(!links.isEmpty() ? ", " : QString()) + "<a href=\"" + toHtmlEscaped(p->url().toString()) + "\">" + p->site()->name() + "</a>";
 			}
 		}
 	}
@@ -776,7 +778,7 @@ void SearchTab::setPageLabelText(QLabel *txt, Page *page, const QList<QSharedPoi
 			ui_labelMeant->setText(meant);
 		}
 
-		const QString name = page->isValid() ? QStringLiteral("<a href=\"%1\">%2</a>").arg(page->url().toString().toHtmlEscaped(), page->site()->name()) : page->site()->name();
+		const QString name = page->isValid() ? QStringLiteral("<a href=\"%1\">%2</a>").arg(toHtmlEscaped(page->url().toString()), page->site()->name()) : page->site()->name();
 		const QString msg = noResultsMessage == nullptr ? tr("No result") : noResultsMessage;
 		txt->setText(name + " - " + msg + (reasons.count() > 0 ? "<br/>" + tr("Possible reasons: %1").arg(reasons.join(", ")) : QString()));
 		return;
@@ -811,7 +813,7 @@ void SearchTab::setPageLabelText(QLabel *txt, Page *page, const QList<QSharedPoi
 		: (page->maxImagesCount() == -1 ? "?" : tr("max %1").arg(page->maxImagesCount()));
 
 	const QString countLabel = tr("Page %1 of %2 (%3 of %4)").arg(pageLabel, pageCountStr).arg(totalCount).arg(imageCountStr);
-	QString label = "<a href=\"" + page->url().toString().toHtmlEscaped() + "\">" + page->site()->name() + "</a> - " + countLabel;
+	QString label = "<a href=\"" + toHtmlEscaped(page->url().toString()) + "\">" + page->site()->name() + "</a> - " + countLabel;
 
 	// Filtered images count
 	if (filteredImages > 0 && m_settings->value("showFilteredImagesCount", true).toBool()) {
@@ -878,7 +880,10 @@ void SearchTab::contextSaveSelected()
 	for (const QSharedPointer<Image> &img : qAsConst(m_selectedImagesPtrs)) {
 		auto *downloader = new ImageDownloader(m_profile, img, fn, path, 1, true, true, this);
 		if (m_boutons.contains(img.data())) {
-			connect(downloader, &ImageDownloader::downloadProgress, [this](const QSharedPointer<Image> &img, qint64 v1, qint64 v2) {
+			// Qt4's signals: macro expands to protected (Qt5/6: public), so
+			// the PMF form can't be taken from outside the class;
+			// connectFunctorImageProgress() resolves it by name instead.
+			connectFunctorImageProgress(downloader, SIGNAL(downloadProgress(QSharedPointer<Image>,qint64,qint64)), this, [this](const QSharedPointer<Image> &img, qint64 v1, qint64 v2) {
 				ImagePreview *preview = m_boutons.value(img.data(), nullptr);
 				if (preview != nullptr) {
 					preview->setDownloadProgress(v1, v2);
@@ -953,8 +958,9 @@ void SearchTab::addResultsImage(const QSharedPointer<Image> &img, Page *page, bo
 	layout->insertWidget(relativePosition, widget);
 
 	connect(preview, SIGNAL(finished()), this, SLOT(finishedLoadingPreview()));
-	connect(preview, &ImagePreview::clicked, [this, absolutePosition]() { this->openImage(absolutePosition); });
-	connect(preview, &ImagePreview::toggled, [this, absolutePosition](bool toggle, bool range) { this->toggleImage(absolutePosition, toggle, range); });
+	// Same protected-signal issue as above.
+	connectFunctor(preview, SIGNAL(clicked()), this, [this, absolutePosition]() { this->openImage(absolutePosition); });
+	connectFunctorBoolBool(preview, SIGNAL(toggled(bool,bool)), this, [this, absolutePosition](bool toggle, bool range) { this->toggleImage(absolutePosition, toggle, range); });
 	preview->load();
 }
 
