@@ -3,6 +3,7 @@
 #include <QMenu>
 #include <QSettings>
 #include <QSortFilterProxyModel>
+#include "functor-slot.h"
 
 
 ToggleColumnsTableView::ToggleColumnsTableView(QWidget *parent)
@@ -11,7 +12,8 @@ ToggleColumnsTableView::ToggleColumnsTableView(QWidget *parent)
 	horizontalHeader()->setContextMenuPolicy(Qt::CustomContextMenu);
 	connect(horizontalHeader(), SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(headersContextMenu(QPoint)));
 
-	horizontalHeader()->setSectionsMovable(true);
+	// QHeaderView::setSectionsMovable (Qt 5.0); Qt4's name is setMovable().
+	horizontalHeader()->setMovable(true);
 }
 
 
@@ -49,7 +51,9 @@ void ToggleColumnsTableView::headersContextMenu(const QPoint &pos)
 
 	const bool isSortable = dynamic_cast<QSortFilterProxyModel*>(model()) != nullptr;
 	if (isSortable) {
-		menu->addAction(tr("Reset sorting"), [this]() { this->resetSort(); });
+		// Qt4 has no QMenu::addAction(text, functor) overload (Qt 5.6);
+		// route through the project's functor-slot adapter instead.
+		connectFunctor(menu->addAction(tr("Reset sorting")), SIGNAL(triggered()), this, [this]() { this->resetSort(); });
 		menu->addSeparator();
 	}
 
@@ -61,7 +65,8 @@ void ToggleColumnsTableView::headersContextMenu(const QPoint &pos)
 			continue;
 		}
 
-		auto *action = menu->addAction(title, [this, i]() { toggleColumn(i); });
+		auto *action = menu->addAction(title);
+		connectFunctor(action, SIGNAL(triggered()), this, [this, i]() { toggleColumn(i); });
 		action->setCheckable(true);
 		action->setChecked(enabled);
 	}

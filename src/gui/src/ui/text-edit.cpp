@@ -35,7 +35,8 @@ QSize TextEdit::sizeHint() const
 
 	const QFontMetrics fm = fontMetrics();
 	const int h = qMax(fm.height(), 14) + 4;
-	const int w = fm.horizontalAdvance(QLatin1Char('x')) * 17 + 4;
+	// QFontMetrics::horizontalAdvance (Qt 5.11); Qt4 only has width().
+	const int w = fm.width(QLatin1Char('x')) * 17 + 4;
 
 	QStyleOptionFrame opt;
 	opt.initFrom(this);
