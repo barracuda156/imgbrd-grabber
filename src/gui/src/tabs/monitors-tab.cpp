@@ -80,12 +80,14 @@ void MonitorsTab::monitorsTableContextMenu(const QPoint &pos)
 	int row = m_monitorTableModel->mapToSource(index).row();
 	const Monitor &monitor = m_monitorManager->monitors()[row];
 
+	// Qt4 has no QMenu::addAction(icon, text, functor) overload (Qt 5.6);
+	// route through the project's functor-slot adapter instead.
 	auto *menu = new QMenu(this);
-	menu->addAction(QIcon(":/images/icons/edit.png"), tr("Edit"), [this, monitor]() { (new MonitorWindow(m_profile, monitor, this))->show(); });
-	menu->addAction(QIcon(":/images/icons/copy.png"), tr("Copy to downloads"), [this]() { convertSelected(); });
-	menu->addAction(QIcon(":/images/icons/start.png"), tr("Start now"), [this]() { startSelected(); });
+	connectFunctor(menu->addAction(QIcon(":/images/icons/edit.png"), tr("Edit")), SIGNAL(triggered()), this, [this, monitor]() { (new MonitorWindow(m_profile, monitor, this))->show(); });
+	connectFunctor(menu->addAction(QIcon(":/images/icons/copy.png"), tr("Copy to downloads")), SIGNAL(triggered()), this, [this]() { convertSelected(); });
+	connectFunctor(menu->addAction(QIcon(":/images/icons/start.png"), tr("Start now")), SIGNAL(triggered()), this, [this]() { startSelected(); });
 	menu->addSeparator();
-	menu->addAction(QIcon(":/images/icons/remove.png"), tr("Remove"), [this]() { removeSelected(); });
+	connectFunctor(menu->addAction(QIcon(":/images/icons/remove.png"), tr("Remove")), SIGNAL(triggered()), this, [this]() { removeSelected(); });
 	menu->exec(QCursor::pos());
 }
 
