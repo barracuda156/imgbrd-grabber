@@ -1,4 +1,5 @@
 #include "tabs/downloads-tab.h"
+#include <QApplication>
 #include <QCheckBox>
 #include <QDir>
 #include <QElapsedTimer>
@@ -7,7 +8,6 @@
 #include <QMenu>
 #include <QMessageBox>
 #include <QShortcut>
-#include <QSoundEffect>
 #include <QTimer>
 #if (QT_VERSION >= QT_VERSION_CHECK(5, 4, 0))
 	#include <QStorageInfo>
@@ -29,6 +29,7 @@
 #include "filename/filename.h"
 #include "full-width-drop-proxy-style.h"
 #include "functions.h"
+#include "functor-slot.h"
 #include "helpers.h"
 #include "loader/pack-loader.h"
 #include "logger.h"
@@ -40,7 +41,7 @@
 
 
 DownloadsTab::DownloadsTab(Profile *profile, DownloadQueue *downloadQueue, MainWindow *parent)
-	: QWidget(parent), ui(new Ui::DownloadsTab), m_profile(profile), m_settings(profile->getSettings()), m_downloadQueue(downloadQueue), m_parent(parent), m_getAll(false), m_progressDialog(nullptr), m_batchAutomaticRetries(0), m_finishedSoundEffect(this)
+	: QWidget(parent), ui(new Ui::DownloadsTab), m_profile(profile), m_settings(profile->getSettings()), m_downloadQueue(downloadQueue), m_parent(parent), m_getAll(false), m_progressDialog(nullptr), m_batchAutomaticRetries(0)
 {
 	ui->setupUi(this);
 
@@ -73,8 +74,6 @@ DownloadsTab::DownloadsTab(Profile *profile, DownloadQueue *downloadQueue, MainW
 	m_saveLinkList->setInterval(100);
 	m_saveLinkList->setSingleShot(true);
 	connect(m_saveLinkList, SIGNAL(timeout()), this, SLOT(saveLinkListDefault()));
-
-	m_finishedSoundEffect.setSource(QUrl(":/sounds/finished.wav"));
 }
 
 DownloadsTab::~DownloadsTab()
@@ -119,7 +118,9 @@ void DownloadsTab::batchDownloadsTableContextMenu(const QPoint &pos)
 
 	auto *menu = new QMenu(this);
 	menu->addAction(QIcon(":/images/icons/save.png"), tr("Download"), this, SLOT(batchSel()));
-	menu->addAction(QIcon(":/images/icons/copy.png"), tr("Copy to monitors"), [this]() { batchConvert(); });
+	// Qt4 has no QMenu::addAction(icon, text, functor) overload (Qt 5.6);
+	// route the lambda through the project's functor-slot adapter instead.
+	connectFunctor(menu->addAction(QIcon(":/images/icons/copy.png"), tr("Copy to monitors")), SIGNAL(triggered()), this, [this]() { batchConvert(); });
 	menu->addSeparator();
 	menu->addAction(QIcon(":/images/icons/arrow-top.png"), tr("Move to top"), this, SLOT(batchMoveToTop()));
 	menu->addAction(QIcon(":/images/icons/arrow-up.png"), tr("Move up"), this, SLOT(batchMoveUp()));
@@ -599,7 +600,7 @@ void DownloadsTab::getAll(bool all)
 		#if (QT_VERSION >= QT_VERSION_CHECK(5, 2, 0))
 			msgBox.setCheckBox(&dontAskCheckBox);
 		#else
-			msgBox.addButton(&dontShowCheckBox, QMessageBox::ResetRole);
+			msgBox.addButton(&dontAskCheckBox, QMessageBox::ResetRole);
 		#endif
 		msgBox.addButton(QMessageBox::Yes);
 		msgBox.addButton(QMessageBox::Cancel);
@@ -812,7 +813,7 @@ void DownloadsTab::getAllImages()
 
 	// We start the simultaneous downloads
 	int count = qMax(1, qMin(m_settings->value("Save/simultaneous").toInt(), 10));
-	m_getAllCurrentlyProcessing.storeRelaxed(count);
+	m_getAllCurrentlyProcessing = count; // Qt4 has no storeRelaxed (Qt 5.14); operator= is its plain atomic store
 	for (int i = 0; i < count; i++) {
 		_getAll();
 	}
@@ -1058,7 +1059,7 @@ void DownloadsTab::getAllSkip()
 
 	m_getAllSkipped += count;
 	m_progressDialog->setTotalValue(m_getAllDownloaded + m_getAllExists + m_getAllIgnored + m_getAllErrors + m_getAllResumed);
-	m_getAllCurrentlyProcessing.storeRelaxed(count);
+	m_getAllCurrentlyProcessing = count; // Qt4 has no storeRelaxed (Qt 5.14); operator= is its plain atomic store
 	for (int i = 0; i < count; ++i) {
 		_getAll();
 	}
@@ -1094,7 +1095,7 @@ void DownloadsTab::getAllFinished()
 			switch (m_progressDialog->endAction())
 			{
 				case 2: openTray();                   	break;
-				case 4: m_finishedSoundEffect.play();	break;
+				case 4: QApplication::beep();          	break;
 			}
 			activateWindow();
 
@@ -1151,7 +1152,8 @@ void DownloadsTab::getAllFinished()
 		case 1: m_progressDialog->close();      break;
 		case 2: openTray();                     break;
 		case 3: m_parent->saveFolder();         break;
-		case 4: m_finishedSoundEffect.play();	break;
+		// Qt4 has no QSoundEffect (Qt 5.15); no QtMultimedia is linked.
+		case 4: QApplication::beep();           break;
 		case 5: shutDown();                     break;
 	}
 	activateWindow();

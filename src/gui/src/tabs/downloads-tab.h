@@ -5,7 +5,6 @@
 #include <QQueue>
 #include <QSet>
 #include <QSettings>
-#include <QSoundEffect>
 #include <QTableWidget>
 #include <QWidget>
 #include "downloader/image-save-result.h"
@@ -139,7 +138,6 @@ class DownloadsTab : public QWidget
 		QTimer *m_saveLinkList;
 		DownloadGroupTableModel *m_groupBatchsModel;
 		DownloadImageTableModel *m_batchsModel;
-		QSoundEffect m_finishedSoundEffect;
 };
 
 #endif // DOWNLOADS_TAB_H
