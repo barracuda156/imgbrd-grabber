@@ -21,6 +21,7 @@
 #include "downloader/image-downloader.h"
 #include "filename/filename.h"
 #include "functions.h"
+#include "functor-slot.h"
 #include "helpers.h"
 #include "image-context-menu.h"
 #include "logger.h"
@@ -81,12 +82,15 @@ ViewerWindow::ViewerWindow(QList<QSharedPointer<Image>> images, const QSharedPoi
 		auto *open = new QShortcut(getKeySequence(m_settings, "keyOpen", Qt::CTRL | Qt::Key_O), this);
 			connect(open, SIGNAL(activated()), this, SLOT(openSaveDir()));
 
+		// Qt4's signals: macro expands to protected (Qt5/6: public), so the
+		// PMF form can't be taken from outside the class; connectFunctor()
+		// resolves the signal by name through the meta-object system instead.
 		auto *saveFav = new QShortcut(getKeySequence(m_settings, "keySaveFav", Qt::CTRL | Qt::ALT | Qt::Key_S), this);
-			connect(saveFav, &QShortcut::activated, this, [this]{saveImage(true);});
+			connectFunctor(saveFav, SIGNAL(activated()), this, [this]{saveImage(true);});
 		auto *saveNQuitFav = new QShortcut(getKeySequence(m_settings, "keySaveNQuitFav", Qt::CTRL | Qt::ALT | Qt::Key_W), this);
-			connect(saveNQuitFav, &QShortcut::activated, this, [this]{saveNQuit(true);});
+			connectFunctor(saveNQuitFav, SIGNAL(activated()), this, [this]{saveNQuit(true);});
 		auto *openFav = new QShortcut(getKeySequence(m_settings, "keyOpenFav", Qt::CTRL | Qt::ALT | Qt::Key_O), this);
-			connect(openFav, &QShortcut::activated, this, [this]{openSaveDir(true);});
+			connectFunctor(openFav, SIGNAL(activated()), this, [this]{openSaveDir(true);});
 
 		// QKeySequence::FullScreen (Qt 5.2) doesn't exist in Qt4's
 		// StandardKey enum and has no platform key bindings there anyway.
@@ -96,7 +100,7 @@ ViewerWindow::ViewerWindow(QList<QSharedPointer<Image>> images, const QSharedPoi
 			connect(copyDataToClipboard, SIGNAL(activated()), this, SLOT(copyImageDataToClipboard()));
 
 		auto *openInBrowser = new QShortcut(getKeySequence(m_settings, "keyOpenInBrowser"), this);
-			connect(openInBrowser, &QShortcut::activated, [this]() { QDesktopServices::openUrl(m_image->pageUrl()); });
+			connectFunctor(openInBrowser, SIGNAL(activated()), this, [this]() { QDesktopServices::openUrl(m_image->pageUrl()); });
 	m_settings->endGroup();
 
 	configureButtons();
@@ -427,8 +431,14 @@ void ViewerWindow::configureButtons()
 				continue;
 		}
 
-		bool connected = connect(button, &QPushButton::clicked, state->function);
-		log("Connection for button " + it.first + " " + (connected ? "succeeded" : "failed!"), Logger::Debug);
+		// Qt4's signals: macro expands to protected (Qt5/6: public), so the
+		// PMF form can't be taken from outside the class; connectFunctor()
+		// resolves the signal by name through the meta-object system instead
+		// (and, unlike the PMF connect() overload, doesn't report success -
+		// state->function is always non-null here, every switch case above
+		// either sets it or continue;s past this point).
+		connectFunctor(button, SIGNAL(clicked()), this, state->function);
+		log("Connected button " + it.first, Logger::Debug);
 	}
 
 	log("rowCount: " + QString::number(ui->buttonsLayout->rowCount()), Logger::Debug);
@@ -778,8 +788,11 @@ void ViewerWindow::setButtonState(bool fav, SaveButtonState state)
 		if (newState->function == nullptr) {
 			newState->function = button->states.at(0).function;
 		}
-		disconnect(button->pointer, &QPushButton::clicked, nullptr, nullptr);
-		connect(button->pointer, &QPushButton::clicked, newState->function);
+		// Same protected-signal issue as configureButtons() above; SIGNAL()
+		// text has to match exactly what was used to connect (clicked()),
+		// for disconnect() to find those connections.
+		disconnect(button->pointer, SIGNAL(clicked()), nullptr, nullptr);
+		connectFunctor(button->pointer, SIGNAL(clicked()), this, newState->function);
 	}
 }
 
@@ -1158,7 +1171,7 @@ void ViewerWindow::fullScreen()
 		auto *save = new QShortcut(getKeySequence(m_settings, "keySave", QKeySequence::Save, Qt::CTRL | Qt::Key_S), m_fullScreen);
 			connect(save, SIGNAL(activated()), this, SLOT(saveImage()));
 		auto *saveFav = new QShortcut(getKeySequence(m_settings, "keySaveFav", Qt::CTRL | Qt::ALT | Qt::Key_S), m_fullScreen);
-			connect(saveFav, &QShortcut::activated, this, [this]{saveImage(true);});
+			connectFunctor(saveFav, SIGNAL(activated()), this, [this]{saveImage(true);});
 	m_settings->endGroup();
 
 	m_fullScreen->setFocus();
@@ -1462,7 +1475,9 @@ void ViewerWindow::wheelEvent(QWheelEvent *event)
 		}
 		m_lastWheelEvent.start();
 
-		const int angle = event->angleDelta().y();
+		// QWheelEvent::angleDelta() (Qt 5.0) returns a QPoint; Qt4's
+		// single-axis delta() is the pre-5.0 equivalent of its .y().
+		const int angle = event->delta();
 		if (angle <= -120) { // Scroll down
 			next();
 			return;
