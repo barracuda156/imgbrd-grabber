@@ -25,7 +25,7 @@ $CXX $CXXFLAGS "$HERE/compat-misc-test.cpp" \
 	"$HERE/../src/qstandardpaths4.cpp" "$HERE/../src/qsavefile4.cpp" \
 	"$HERE/../src/qtimezone4.cpp" "$HERE/../src/qrandomgenerator4.cpp" \
 	"$HERE/../src/qt4diskspace.cpp" \
-	-lQtCore -lQtGui -lcrypto $LDFLAGS -o "$OUT/compat-misc-test"
+	-lQtCore -lQtGui $LDFLAGS -o "$OUT/compat-misc-test"
 "$OUT/compat-misc-test"
 
 REPO_ROOT=${REPO_ROOT:-"$HERE/../../.."}

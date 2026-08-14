@@ -3,11 +3,27 @@
 #include <QDateTime>
 #include <QGlobalStatic>
 
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
-#include <openssl/rand.h>
 
+// Read entropy from /dev/urandom (present on every target: macOS 10.6+,
+// Linux). Deliberately NOT OpenSSL's RAND_bytes: Qt4's QtNetwork already
+// carries its own OpenSSL for TLS, and linking a second copy into the app for
+// this one function put two OpenSSL generations in one process on macOS,
+// corrupting the heap. Opened per call - callers are low-frequency
+// (UUID/nonce generation), not bulk consumers.
+static bool systemRandom(void *buf, size_t len)
+{
+	FILE *f = std::fopen("/dev/urandom", "rb");
+	if (f == nullptr) {
+		return false;
+	}
+	const bool ok = std::fread(buf, 1, len, f) == len;
+	std::fclose(f);
+	return ok;
+}
 
 QRandomGenerator *QRandomGenerator::global()
 {
@@ -17,14 +33,12 @@ QRandomGenerator *QRandomGenerator::global()
 
 quint32 QRandomGenerator::generate()
 {
-	unsigned char buf[4];
-	if (RAND_bytes(buf, sizeof(buf)) == 1) {
-		quint32 v;
-		std::memcpy(&v, buf, sizeof(v));
+	quint32 v;
+	if (systemRandom(&v, sizeof(v))) {
 		return v;
 	}
-	// RAND_bytes failing means no entropy source at all; degrade loudly
-	qWarning("QRandomGenerator compat: RAND_bytes failed, falling back to qrand()");
+	// /dev/urandom unreadable means no entropy source at all; degrade loudly
+	qWarning("QRandomGenerator compat: /dev/urandom unavailable, falling back to qrand()");
 	static bool seeded = false;
 	if (!seeded) {
 		qsrand(uint(QDateTime::currentMSecsSinceEpoch() & 0xFFFFFFFF));

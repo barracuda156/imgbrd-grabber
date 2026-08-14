@@ -1,5 +1,9 @@
 #include "login/oauth2-login.h"
-#include <openssl/evp.h>
+#ifdef Q_OS_MAC
+	#include <CommonCrypto/CommonDigest.h>
+#else
+	#include <openssl/evp.h>
+#endif
 #include <QByteArray>
 #include <QCryptographicHash>
 #include <QDataStream>
@@ -139,7 +143,19 @@ void OAuth2Login::postRequest(QList<QStrP> body, QMap<QString, QByteArray> heade
 	connect(m_tokenReply, SIGNAL(finished()), this, SLOT(loginFinished()));
 }
 
-// Qt4's QCryptographicHash stops at SHA-1; OpenSSL is already a hard dependency of this build
+// Qt4's QCryptographicHash stops at SHA-1. On macOS use CommonCrypto (part of
+// libSystem) rather than OpenSSL: Qt4's QtNetwork already carries its own
+// OpenSSL, and linking a second copy into the app put two OpenSSL generations
+// in one process, corrupting the heap ("pointer being freed was not
+// allocated" at startup, crashes later).
+#ifdef Q_OS_MAC
+static QByteArray sha256(const QByteArray &data)
+{
+	unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+	CC_SHA256(data.constData(), static_cast<CC_LONG>(data.length()), digest);
+	return QByteArray(reinterpret_cast<const char *>(digest), CC_SHA256_DIGEST_LENGTH);
+}
+#else
 static QByteArray sha256(const QByteArray &data)
 {
 	unsigned char digest[EVP_MAX_MD_SIZE];
@@ -147,6 +163,7 @@ static QByteArray sha256(const QByteArray &data)
 	EVP_Digest(data.constData(), static_cast<size_t>(data.length()), digest, &length, EVP_sha256(), nullptr);
 	return QByteArray(reinterpret_cast<const char *>(digest), static_cast<int>(length));
 }
+#endif
 
 // Base64 of n rounds of 4 random bytes
 static QString randomUrlBase64(int rounds)

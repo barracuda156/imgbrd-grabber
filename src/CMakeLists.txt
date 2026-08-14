@@ -83,7 +83,12 @@ add_definitions(-DSOURCE_ISSUES_URL="https://raw.githubusercontent.com/wiki/Bion
 add_definitions(-DPREFIX="${CMAKE_INSTALL_PREFIX}")
 
 # SSL
-if(USE_SSL AND (NOT ANDROID))
+# On macOS the app must NOT link OpenSSL itself: Qt4's QtNetwork loads its own
+# copy for TLS, and a second generation in the same process (e.g. app linking
+# openssl3 while qt4-mac uses openssl11) corrupts the heap. The only two
+# direct users (oauth2-login.cpp's sha256, the QRandomGenerator shim) use
+# CommonCrypto / /dev/urandom there instead.
+if(USE_SSL AND (NOT ANDROID) AND (NOT APPLE))
 	message(STATUS "Compiling with SSL support")
 	find_package(OpenSSL REQUIRED)
 	if (OPENSSL_FOUND)
