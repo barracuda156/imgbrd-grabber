@@ -123,7 +123,14 @@ QString FFmpeg::convertUgoira(const QString &file, const QList<QPair<QString, in
 
 	// List all frame files from the ZIP
 	QStringList frameFiles = QDir(tmpDir.path()).entryList(QDir::Files | QDir::NoDotAndDotDot);
-	frameFiles.removeIf([](const QString &frameFile) { return frameFile.endsWith(".json"); }); // Exclude JSON metadata files (TODO: use it instead of frameInformation)
+	// QStringList::removeIf() is Qt 6.1; Qt4 filters in place via QMutableListIterator.
+	QMutableListIterator<QString> frameFilesIt(frameFiles);
+	while (frameFilesIt.hasNext()) {
+		// Exclude JSON metadata files (TODO: use it instead of frameInformation)
+		if (frameFilesIt.next().endsWith(".json")) {
+			frameFilesIt.remove();
+		}
+	}
 	if (frameInformation.count() != frameFiles.count()) {
 		log(QStringLiteral("Invalid file count in ZIP file `%1`: %2 / %3").arg(file, QString::number(frameFiles.count()), QString::number(frameInformation.count())), Logger::Error);
 		return file;
