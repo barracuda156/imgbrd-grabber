@@ -90,12 +90,11 @@ QVariant MonitorTableModel::data(const QModelIndex &index, int role) const
 		switch (index.column())
 		{
 			case 0: {
-				static const QMap<MonitoringCenter::MonitoringStatus, QIcon> s_statusIconMap
-				{
+				static const QMap<MonitoringCenter::MonitoringStatus, QIcon> s_statusIconMap = q4Map<MonitoringCenter::MonitoringStatus, QIcon>({
 					{MonitoringCenter::Waiting, QIcon(":/images/status/pending.png")},
 					{MonitoringCenter::Checking, QIcon(":/images/status/downloading.png")},
 					{MonitoringCenter::Performing, QIcon(":/images/status/ok.png")},
-				};
+				});
 				const auto status = m_statuses.contains(row) ? m_statuses[row] : MonitoringCenter::Waiting;
 				if (!s_statusIconMap.contains(status)) {
 					return {};
@@ -104,13 +103,12 @@ QVariant MonitorTableModel::data(const QModelIndex &index, int role) const
 			}
 
 			case 8: {
-				static const QMap<QString, QIcon> s_lastStateIconMap
-				{
+				static const QMap<QString, QIcon> s_lastStateIconMap = q4Map<QString, QIcon>({
 					{"empty", QIcon(":/images/status/error.png")},
 					{"finished", QIcon(":/images/status/ignored.png")},
 					{"ok", QIcon(":/images/status/ok.png")},
 					{"mixed", QIcon(":/images/status/unknown.png")},
-				};
+				});
 				const QString lastState = monitor.lastState();
 				if (!s_lastStateIconMap.contains(lastState)) {
 					return {};

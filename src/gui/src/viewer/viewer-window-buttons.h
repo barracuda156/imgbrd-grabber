@@ -59,7 +59,7 @@ namespace ViewerWindowButtons
 	const ButtonState DefaultOpenFavState(0, QObject::tr("Open (fav)"), QObject::tr("Open favourite save location in new window"));
 
 
-	const QMap<unsigned short, ButtonState> DefaultStates {
+	const QMap<unsigned short, ButtonState> DefaultStates = q4Map<unsigned short, ButtonState>({
 		{ CustomButtons::IsButtonPrev, DefaultPrevState },
 		{ CustomButtons::IsButtonNext, DefaultNextState },
 		{ CustomButtons::IsButtonDetails, DefaultDetailsState },
@@ -72,7 +72,7 @@ namespace ViewerWindowButtons
 		{ CustomButtons::IsButtonSave | CustomButtons::IsFavoriteButton, DefaultSaveFavStateSave },
 		{ CustomButtons::IsButtonSaveNQuit | CustomButtons::IsFavoriteButton, DefaultSaveNQuitFavStateSave },
 		{ CustomButtons::IsButtonOpen | CustomButtons::IsFavoriteButton, DefaultOpenFavState },
-	};
+	});
 }
 
 #endif // VIEWER_WINDOW_BUTTONS_H
