@@ -45,7 +45,11 @@ void RenameExisting2::deleteDir(const QString &path)
 
 	QDir directory(path);
 	if (directory.entryInfoList(QDir::NoDotAndDotDot | QDir::AllEntries).count() == 0) {
-		directory.removeRecursively();
+		// QDir::removeRecursively() (Qt 5.0); the directory is already
+		// confirmed empty above, so Qt4's rmdir() (remove one empty
+		// directory) is the exact equivalent here, not a real recursive
+		// removal.
+		QDir().rmdir(path);
 
 		const QString parent = path.left(path.lastIndexOf(QDir::separator()));
 		deleteDir(parent);
