@@ -8,6 +8,7 @@
 #include <QSharedPointer>
 #include <QString>
 #include <QUrl>
+#include "ui/QBouton.h"
 
 
 class DownloadQueue;
@@ -15,7 +16,6 @@ class Image;
 class MainWindow;
 class NetworkReply;
 class Profile;
-class QBouton;
 class QMenu;
 class QMovie;
 class QWidget;
