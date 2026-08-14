@@ -106,7 +106,18 @@ void setupDialogShortcuts(QDialog *dialog, QSettings *settings)
 QString baseStyle(const QSettings *settings)
 {
 	const QStringList baseStyles = QStyleFactory::keys();
-	const QString defaultStyle = !baseStyles.isEmpty() ? (baseStyles.contains("windowsvista") ? "windowsvista" : baseStyles.first()) : "";
+	QString defaultStyle = !baseStyles.isEmpty() ? (baseStyles.contains("windowsvista") ? "windowsvista" : baseStyles.first()) : "";
+	#if defined(Q_OS_MAC) && (QT_VERSION < QT_VERSION_CHECK(5, 0, 0))
+		// Qt4's QStyleFactory lists "Windows" first and the native style
+		// ("Macintosh (aqua)") last, so falling back to first() loses the
+		// platform look; Qt5+ lists the platform style first.
+		for (const QString &style : baseStyles) {
+			if (style.contains(QLatin1String("aqua"), Qt::CaseInsensitive)) {
+				defaultStyle = style;
+				break;
+			}
+		}
+	#endif
 	return settings->value("baseStyle", defaultStyle).toString();
 }
 
