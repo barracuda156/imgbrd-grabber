@@ -19,11 +19,10 @@ BlacklistFix2::BlacklistFix2(QList<QMap<QString, QString>> details, Blacklist bl
 		QStringList found;
 		QString color = "blue";
 		if (m_details[i].contains("tags")) {
-			QMap<QString, Token> tokens
-			{
+			QMap<QString, Token> tokens = q4Map<QString, Token>({
 				{ "allos", Token(m_details[i]["tags"].split(' ')) },
 				{ "md5", Token(m_details[i]["md5"]) }
-			};
+			});
 			found = m_blacklist.match(tokens);
 			color = found.empty() ? "green" : "red";
 		}
@@ -45,7 +44,11 @@ BlacklistFix2::BlacklistFix2(QList<QMap<QString, QString>> details, Blacklist bl
 	headerView->resizeSection(1, 50);
 	headerView->setResizeMode(2, QHeaderView::Stretch);
 
-	QtConcurrent::run(&BlacklistFix2::loadThumbnails, this);
+	// Qt4's QtConcurrent::run(member-function) overloads take the object
+	// by value (copied into the stored call), which can't work for a
+	// QObject/QDialog - its copy constructor is deleted. A capturing
+	// lambda sidesteps that entirely (captures the pointer, not *this).
+	QtConcurrent::run([this]() { loadThumbnails(); });
 }
 BlacklistFix2::~BlacklistFix2()
 {
