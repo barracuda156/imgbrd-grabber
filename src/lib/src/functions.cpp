@@ -438,9 +438,17 @@ QString savePath(const QString &file, bool exists, bool writable)
 	#endif
 
 	// Various possible configuration directories
-	if (validSavePath(QDir::currentPath() + "/" + check, writable)) {
-		return QDir::toNativeSeparators(QDir::currentPath() + "/" + file);
-	}
+	// Skipped on macOS: MacPorts installs are never "portable mode", and this
+	// check runs before the share/Grabber fallback below - if the shell's CWD
+	// happens to be $HOME (a common way to launch from Terminal) and a stray
+	// settings.ini/sites/ already sits there from earlier testing, this would
+	// silently hijack the whole profile path to $HOME instead of the real
+	// MacPorts-provisioned resources, making every source look invalid.
+	#ifndef Q_OS_MAC
+		if (validSavePath(QDir::currentPath() + "/" + check, writable)) {
+			return QDir::toNativeSeparators(QDir::currentPath() + "/" + file);
+		}
+	#endif
 	if (validSavePath(QDir::homePath() + "/Grabber/" + check, writable)) {
 		return QDir::toNativeSeparators(QDir::homePath() + "/Grabber/" + file);
 	}
