@@ -163,6 +163,14 @@ void ImagePreview::finishedLoadingPreview()
 	QPixmap thumbnail;
 	thumbnail.loadFromData(m_reply->readAll());
 	if (thumbnail.isNull()) {
+		// CDNs under burst load occasionally deliver an empty 200 body; a
+		// failed preview otherwise stays broken until the tab is reloaded
+		if (m_emptyRetries < 2) {
+			m_emptyRetries++;
+			log(QStringLiteral("Empty thumbnail, retry %1/2 (`%2`)").arg(m_emptyRetries).arg(m_reply->url().toString()), Logger::Warning);
+			load();
+			return;
+		}
 		log(QStringLiteral("One of the thumbnails is empty (`%1`).").arg(m_reply->url().toString()), Logger::Error);
 		finishedLoading();
 		return;

@@ -61,6 +61,7 @@ class ImagePreview : public QObject
 		static QMovie *m_loadingMovie;
 
 		NetworkReply *m_reply = nullptr;
+		int m_emptyRetries = 0;
 		bool m_aborted = false;
 		bool m_checked = false;
 
