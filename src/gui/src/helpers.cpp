@@ -1,12 +1,16 @@
 #include "helpers.h"
 #include <QComboBox>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QGuiApplication>
+#include <QLabel>
 #include <QLayout>
 #include <QMessageBox>
+#include <QPlainTextEdit>
 #include <QStyleFactory>
 #include <QTabBar>
 #include <QTabWidget>
+#include <QVBoxLayout>
 #if defined(Q_OS_WIN)
 	#include <comdef.h>
 	#include <QDir>
@@ -134,4 +138,26 @@ QVariant q4CurrentData(const QComboBox *combo)
 QTabBar *q4TabBar(QTabWidget *tabWidget)
 {
 	return tabWidget->findChild<QTabBar *>();
+}
+
+QString q4GetMultiLineText(QWidget *parent, const QString &title, const QString &label)
+{
+	QDialog dialog(parent);
+	dialog.setWindowTitle(title);
+
+	auto *layout = new QVBoxLayout(&dialog);
+	layout->addWidget(new QLabel(label, &dialog));
+
+	auto *textEdit = new QPlainTextEdit(&dialog);
+	layout->addWidget(textEdit);
+
+	auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, Qt::Horizontal, &dialog);
+	QObject::connect(buttons, SIGNAL(accepted()), &dialog, SLOT(accept()));
+	QObject::connect(buttons, SIGNAL(rejected()), &dialog, SLOT(reject()));
+	layout->addWidget(buttons);
+
+	if (dialog.exec() != QDialog::Accepted) {
+		return QString();
+	}
+	return textEdit->toPlainText();
 }

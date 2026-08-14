@@ -21,7 +21,6 @@
 	#include <cfloat>
 	#include "Windows.h"
 #endif
-#include <QInputDialog>
 #include <qmath.h>
 #include <ui_main-window.h>
 #include "about-window.h"
@@ -561,7 +560,7 @@ void MainWindow::addSearchTab(SearchTab *w, bool background, bool save, SearchTa
 }
 void MainWindow::addTabs()
 {
-	const QString text = QInputDialog::getMultiLineText(this, tr("New tabs"), tr("Tabs"));
+	const QString text = q4GetMultiLineText(this, tr("New tabs"), tr("Tabs"));
 	const QStringList tags = text.trimmed().split('\n', Qt::SkipEmptyParts);
 
 	for (int i = 0; i < tags.count(); i++) {

@@ -27,6 +27,12 @@ QVariant q4CurrentData(const QComboBox *combo);
 // QTabWidget::tabBar() was made public in Qt 5.4; Qt4's is protected.
 // findChild() reaches it without needing access to the protected accessor.
 QTabBar *q4TabBar(QTabWidget *tabWidget);
+// QInputDialog::getMultiLineText (Qt 5.2). Qt4's QInputDialog predates
+// multi-line input mode entirely, so this is a small standalone QDialog
+// instead of a QInputDialog configuration. Same call shape as the Qt5
+// static (minus the optional args this project doesn't use); returns an
+// empty string on cancel, matching Qt5's ok==nullptr/no-initial-text case.
+QString q4GetMultiLineText(QWidget *parent, const QString &title, const QString &label);
 
 QString baseStyle(const QSettings *settings);
 bool isDarkTheme(const QSettings *settings);
