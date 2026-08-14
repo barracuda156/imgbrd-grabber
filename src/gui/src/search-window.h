@@ -1,6 +1,7 @@
 #ifndef SEARCH_WINDOW_H
 #define SEARCH_WINDOW_H
 
+#include <QDate>
 #include <QDialog>
 #include <QString>
 
