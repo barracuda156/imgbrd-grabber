@@ -38,7 +38,9 @@ bool History::load()
 	m_entriesMap.clear();
 	m_entriesMap.reserve(entries.count());
 	for (auto entryJson : entries) {
-		const auto entry = QSharedPointer<HistoryEntry>::create(HistoryEntry::fromJson(entryJson.toObject(), m_profile));
+		// QSharedPointer<T>::create(args...) forwarding constructor args is
+		// Qt5; Qt4's create() only takes zero arguments, so wrap a new'd copy.
+		const auto entry = QSharedPointer<HistoryEntry>(new HistoryEntry(HistoryEntry::fromJson(entryJson.toObject(), m_profile)));
 		m_entries.append(entry);
 		m_entriesMap.insert({ entry->query, entry->sites }, entry);
 	}
@@ -78,7 +80,8 @@ void History::addQuery(const SearchQuery &query, const QList<Site*> &sites)
 
 	QSharedPointer<HistoryEntry> entry = m_entriesMap[key];
 	if (entry.isNull()) {
-		entry.reset(new HistoryEntry { query, sites, now });
+		// QSharedPointer<T>::reset(T*) is Qt5; Qt4 only has clear()/assignment.
+		entry = QSharedPointer<HistoryEntry>(new HistoryEntry { query, sites, now });
 		m_entriesMap.insert(key, entry);
 	} else {
 		entry->date = now;

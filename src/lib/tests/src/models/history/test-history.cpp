@@ -6,6 +6,15 @@
 #include "source-helpers.h"
 
 
+// QThread::msleep() is protected under Qt4 (public since Qt 5.0); expose it
+// through a throwaway subclass, the classic Qt4 workaround.
+class SleeperThread : public QThread
+{
+	public:
+		using QThread::msleep;
+};
+
+
 TEST_CASE("History")
 {
 	setupSource("Danbooru (2.0)");
@@ -66,9 +75,9 @@ TEST_CASE("History")
 		history.addQuery(SearchQuery({"before"}), {site});
 		history.addQuery(SearchQuery({"search"}), {site});
 
-		QThread::msleep(1);
+		SleeperThread::msleep(1);
 		const QDateTime now = QDateTime::currentDateTimeUtc();
-		QThread::msleep(1);
+		SleeperThread::msleep(1);
 
 		// The query should be at the top of the list: "before < search"
 		REQUIRE(history.entries().count() == 2);
