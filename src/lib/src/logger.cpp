@@ -3,8 +3,21 @@
 #include <QDir>
 #include <QFile>
 #include <QStringList>
+#include <atomic>
+#include <cstdio>
 #include <stdexcept>
 #include "functions.h"
+
+// Set by ~Logger() during static destruction; read by messageOutput(), which
+// can fire on background threads that outlive the singleton (exit crash seen
+// on 10.6/ppc in a QNAM helper thread, same design hazard on every platform).
+static std::atomic<bool> s_loggerDestroyed(false);
+
+Logger::~Logger()
+{
+	s_loggerDestroyed.store(true, std::memory_order_release);
+	qInstallMessageHandler(nullptr);
+}
 
 
 void Logger::initialize()
@@ -85,16 +98,23 @@ void Logger::setExitOnError(bool val)
  */
 void Logger::messageOutput(QtMsgType type, const QMessageLogContext &context, const QString &message)
 {
-	static const QMap<QtMsgType, LogLevel> messageTypes = q4Map<QtMsgType, LogLevel>({
-		{ QtMsgType::QtDebugMsg, Logger::Debug },
+	// Exit teardown: background threads (e.g. Qt4-mac's QNAM helpers) outlive
+	// the singleton's static destruction and still emit Qt messages; anything
+	// past this point touches dead statics and crashes on that thread.
+	if (s_loggerDestroyed.load(std::memory_order_acquire)) {
+		fprintf(stderr, "%s\n", message.toLocal8Bit().constData());
+		return;
+	}
+
+	LogLevel level;
+	switch (type) {
+		case QtDebugMsg: level = Logger::Debug; break;
 		#if (QT_VERSION >= QT_VERSION_CHECK(5, 5, 0))
-			{ QtMsgType::QtInfoMsg, Logger::Info },
+		case QtInfoMsg: level = Logger::Info; break;
 		#endif
-		{ QtMsgType::QtWarningMsg, Logger::Warning },
-		{ QtMsgType::QtCriticalMsg, Logger::Error },
-		{ QtMsgType::QtFatalMsg, Logger::Error },
-		{ QtMsgType::QtSystemMsg, Logger::Error },
-	});
+		case QtWarningMsg: level = Logger::Warning; break;
+		default: level = Logger::Error; break; // Critical / Fatal / System
+	}
 
 	QString label = QStringLiteral("[Qt]");
 	QString category(context.category);
@@ -105,7 +125,6 @@ void Logger::messageOutput(QtMsgType type, const QMessageLogContext &context, co
 		label += QStringLiteral("[%1(%2)::%3]").arg(context.file).arg(context.line).arg(context.function);
 	#endif
 
-	LogLevel level = messageTypes[type];
 	if (message == QStringLiteral("libpng warning: iCCP: known incorrect sRGB profile")) {
 		level = Logger::Debug;
 	}

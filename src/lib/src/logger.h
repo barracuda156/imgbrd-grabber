@@ -58,6 +58,7 @@ class Logger : public QObject
 
 	private:
 		Logger() = default;
+		~Logger() override;
 		QString m_logDirectory;
 		QFile m_logFile, m_fCommandsLog, m_fCommandsSqlLog;
 		LogLevel m_level = LogLevel::Info;
