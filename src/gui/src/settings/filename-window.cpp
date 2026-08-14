@@ -55,8 +55,12 @@ void FilenameWindow::validateClassicFilename(QString text)
 
 	static const QRegularExpression date("%date:format=([^%]+)%");
 	int pos = 0;
-	QRegularExpressionMatch match;
-	while ((pos = text.indexOf(date, pos, &match)) != -1) {
+	// QString::indexOf(QRegularExpression, int, QRegularExpressionMatch*)
+	// (Qt 5.5) can't be shimmed onto QString; match directly via the regex
+	// instead and advance pos by hand.
+	QRegularExpressionMatch match = date.match(text, pos);
+	while (match.hasMatch()) {
+		pos = match.capturedStart();
 		QString cap = match.captured(1);
 		QString format;
 		for (const QChar &c : cap) {
@@ -79,10 +83,14 @@ void FilenameWindow::validateClassicFilename(QString text)
 
 		text = text.left(pos) + format + text.mid(pos + match.capturedLength());
 		pos += match.capturedLength();
+		match = date.match(text, pos);
 	}
 
 	static const QRegularExpression rxVariable("%([^%]+)%");
-	QString value = "'" + text.replace(rxVariable, "' + \\1 + '").remove(" + '' + ").trimmed() + "'";
+	// QString::replace(const QRegularExpression &, ...) (Qt 5.0) can't be
+	// shimmed onto QString either; replaceRegex() is the project's existing
+	// free-function equivalent (see qregularexpression4.h).
+	QString value = "'" + replaceRegex(text, rxVariable, "' + \\1 + '").remove(" + '' + ").trimmed() + "'";
 	if (value.startsWith("' + ")) {
 		value = value.right(value.length() - 4);
 	}
@@ -126,7 +134,8 @@ void FilenameWindow::done(int r)
 	QMap<QString, Site*> sites = m_profile->getSites();
 
 	if (QDialog::Accepted == r && ui->radioJavascript->isChecked() && !sites.isEmpty()) {
-		Site *site = sites.first();
+		// QMap::first() (Qt 5.10); Qt4's QMap only has iterator access.
+		Site *site = *sites.constBegin();
 
 		QMap<QString, QString> info;
 		info.insert("tags_general", "general_1 general_2");
