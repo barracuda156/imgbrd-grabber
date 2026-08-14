@@ -231,9 +231,14 @@ Monitor Monitor::fromJson(const QJsonObject &json, Profile *profile)
 	QDateTime lastStateSince;
 	int lastStateCount = 0;
 	if (json.contains("lastState")) {
-		lastState = json["lastState"]["state"].toString();
-		lastStateSince = QDateTime::fromString(json["lastState"]["since"].toString(), Qt::ISODate);
-		lastStateCount = json["lastState"]["count"].toInt();
+		// QJsonValue::operator[] (chained json["a"]["b"]) is a Qt 5.10
+		// addition that only the vendored qjson4 copy backports (see
+		// QJsonValue.h) - a system-installed qjson4 (USE_SYSTEM_QJSON4)
+		// likely won't have it. toObject() first works on both.
+		const QJsonObject lastStateObject = json["lastState"].toObject();
+		lastState = lastStateObject["state"].toString();
+		lastStateSince = QDateTime::fromString(lastStateObject["since"].toString(), Qt::ISODate);
+		lastStateCount = lastStateObject["count"].toInt();
 	}
 
 	SearchQuery query;
