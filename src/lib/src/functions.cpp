@@ -448,6 +448,15 @@ QString savePath(const QString &file, bool exists, bool writable)
 		if (validSavePath(QDir::homePath() + "/.Grabber/" + check, writable)) {
 			return QDir::toNativeSeparators(QDir::homePath() + "/.Grabber/" + file);
 		}
+	#endif
+	// MacPorts (like most Linux distro packages) installs the binary and its
+	// share/ resources as siblings under the same prefix
+	// (<prefix>/bin/Grabber, <prefix>/share/Grabber/...) - the
+	// applicationDirPath()-only check above only finds resources installed
+	// directly alongside the binary, not a level up in a sibling share/.
+	// Previously Linux-only; macOS needs the exact same lookup for a
+	// MacPorts install to find anything (sites/, helper.js, ...).
+	#if defined(__linux__) || defined(Q_OS_MAC)
 		if (validSavePath(qApp->applicationDirPath() + "/../share/Grabber/" + check, writable)) {
 			return QDir::toNativeSeparators(qApp->applicationDirPath() + "/../share/Grabber/" + file);
 		}
