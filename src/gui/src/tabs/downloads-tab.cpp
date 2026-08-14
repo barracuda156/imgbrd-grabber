@@ -15,6 +15,11 @@
 #include <QtMath>
 #include <ui_downloads-tab.h>
 #include <algorithm>
+#ifdef USE_PHONON
+	#include <phonon/audiooutput.h>
+	#include <phonon/mediaobject.h>
+	#include <phonon/mediasource.h>
+#endif
 #include "batch/add-group-window.h"
 #include "batch/add-unique-window.h"
 #include "batch/batch-window.h"
@@ -1069,6 +1074,18 @@ void DownloadsTab::getAllSkip()
 	DONE();
 }
 
+#ifdef USE_PHONON
+void DownloadsTab::playFinishedSound()
+{
+	auto *media = new Phonon::MediaObject(this);
+	auto *audio = new Phonon::AudioOutput(Phonon::NotificationCategory, media);
+	Phonon::createPath(media, audio);
+	connect(media, SIGNAL(finished()), media, SLOT(deleteLater()));
+	media->setCurrentSource(Phonon::MediaSource(QUrl("qrc:///sounds/finished.wav")));
+	media->play();
+}
+#endif
+
 void DownloadsTab::getAllFinished()
 {
 	if (!m_waitingPackLoaders.isEmpty() || (m_currentPackLoader != nullptr && m_currentPackLoader->hasNext())) {
@@ -1097,7 +1114,11 @@ void DownloadsTab::getAllFinished()
 			switch (m_progressDialog->endAction())
 			{
 				case 2: openTray();                   	break;
-				case 4: QApplication::beep();          	break;
+				#ifdef USE_PHONON
+					case 4: playFinishedSound();       	break;
+				#else
+					case 4: QApplication::beep();      	break;
+				#endif
 			}
 			activateWindow();
 
@@ -1154,8 +1175,13 @@ void DownloadsTab::getAllFinished()
 		case 1: m_progressDialog->close();      break;
 		case 2: openTray();                     break;
 		case 3: m_parent->saveFolder();         break;
-		// Qt4 has no QSoundEffect (Qt 5.15); no QtMultimedia is linked.
-		case 4: QApplication::beep();           break;
+		// Qt4 has no QSoundEffect (Qt 5.15); no QtMultimedia is linked, so
+		// this plays through Phonon when available and falls back to a beep.
+		#ifdef USE_PHONON
+			case 4: playFinishedSound();        break;
+		#else
+			case 4: QApplication::beep();       break;
+		#endif
 		case 5: shutDown();                     break;
 	}
 	activateWindow();

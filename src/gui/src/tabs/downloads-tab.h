@@ -111,6 +111,10 @@ class DownloadsTab : public QWidget
 		QSet<int> selectedRows(QTableView *table) const;
 
 	private:
+		#ifdef USE_PHONON
+			void playFinishedSound();
+		#endif
+
 		Ui::DownloadsTab *ui;
 		Profile *m_profile;
 		QSettings *m_settings;
