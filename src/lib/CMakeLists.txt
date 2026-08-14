@@ -34,9 +34,18 @@ else()
 	include_directories("vendor/lexbor/source/")
 endif()
 
+# qjson4: link the system lib instead of compiling the vendored sources
+# (USE_SYSTEM_QJSON4 + QJSON4_PREFIX come from the top-level CMakeLists.txt)
+if(USE_SYSTEM_QJSON4)
+	set(LIBS ${LIBS} "-L${QJSON4_PREFIX}/lib" -lQJson4)
+endif()
+
 include(ListFilterRegex)
 file(GLOB_RECURSE SOURCES "src/*.cpp" "vendor/*.cpp" "vendor/*.c")
 listFilterRegex(SOURCES "vendor/lexbor/")
+if(USE_SYSTEM_QJSON4)
+	listFilterRegex(SOURCES "vendor/qjson4/")
+endif()
 include_directories("src/" ".")
 
 if(WIN_FILE_PROPS)
@@ -53,6 +62,9 @@ endif()
 # lexbor's (a plain C library, and hundreds of headers not worth moc'ing).
 file(GLOB_RECURSE MOC_HEADERS "src/*.h" "vendor/*.h")
 listFilterRegex(MOC_HEADERS "vendor/lexbor/")
+if(USE_SYSTEM_QJSON4)
+	listFilterRegex(MOC_HEADERS "vendor/qjson4/")
+endif()
 QT4_WRAP_CPP(MOC_SOURCES ${MOC_HEADERS})
 QT4_ADD_RESOURCES(RCC_SOURCES "resources/certs.qrc")
 set(SOURCES ${SOURCES} ${MOC_SOURCES} ${RCC_SOURCES})

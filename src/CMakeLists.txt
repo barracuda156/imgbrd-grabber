@@ -131,9 +131,35 @@ endif()
 find_package(Qt4 4.8.0 REQUIRED QtCore QtGui QtNetwork QtScript QtSql QtXml QtTest)
 message(STATUS "Qt4 version: ${QTVERSION}")
 
-# qjson4: Qt5's QJson* backported to Qt4 (vendored). Visible to every target so
+# qjson4: Qt5's QJson* backported to Qt4. Visible to every target so
 # '#include <QJsonObject>' keeps resolving exactly as it did under Qt6.
-include_directories("${CMAKE_CURRENT_SOURCE_DIR}/lib/vendor/qjson4")
+#
+# System option: unlike Lexbor/Catch2, there's no public MacPorts/Homebrew
+# package for this (upstream eteran/qjson4 has no CMake build at all, just
+# qmake .pro/.pri, and its README says to drop the source files straight
+# into your project). This matches a private MacPorts port ("QJson4") with
+# headers under <prefix>/include/QJson4/*.h and libQJson4.dylib - point
+# QJSON4_PREFIX elsewhere if yours differs. No probing (find_path/
+# find_library): the option means "assume it's there", not "search for it".
+option(USE_SYSTEM_QJSON4 "Use a system-installed qjson4 instead of the vendored copy" OFF)
+if(USE_SYSTEM_QJSON4)
+	set(QJSON4_PREFIX "/opt/local" CACHE PATH "Prefix the system qjson4 (MacPorts QJson4 port) is installed under")
+	include_directories("${QJSON4_PREFIX}/include")
+
+	# The system package only ships the .h-suffixed headers (QJsonObject.h,
+	# under QJson4/); the extension-less Qt-style ones (#include <QJsonObject>)
+	# are this project's own addition on top of the vendored copy (see
+	# lib/vendor/qjson4/VENDOR-NOTES.md). Regenerate the same tiny forwarding
+	# headers here, pointing at the system location instead.
+	set(QJSON4_SHIM_DIR "${CMAKE_BINARY_DIR}/qjson4-shim")
+	file(MAKE_DIRECTORY "${QJSON4_SHIM_DIR}")
+	foreach(_hdr QJsonArray QJsonDocument QJsonObject QJsonParseError QJsonValue QJsonValueRef)
+		file(WRITE "${QJSON4_SHIM_DIR}/${_hdr}" "#include <QJson4/${_hdr}.h>\n")
+	endforeach()
+	include_directories("${QJSON4_SHIM_DIR}")
+else()
+	include_directories("${CMAKE_CURRENT_SOURCE_DIR}/lib/vendor/qjson4")
+endif()
 
 # Qt4 compat layer: class-shaped shims (QRegularExpression over PCRE2,
 # QUrlQuery, QSaveFile, ...) in compat/include + a static library for the
