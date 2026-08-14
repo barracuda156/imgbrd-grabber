@@ -16,6 +16,7 @@
 #include <QTextStream>
 #include <QUrl>
 #include <cstddef>
+#include <functional>
 #include <initializer_list>
 #include <utility>
 
@@ -25,6 +26,19 @@
 #if defined(Q_OS_MAC) && !defined(Q_OS_MACOS)
 	#define Q_OS_MACOS
 #endif
+
+// std::hash<QString> (Qt 5.14, gated on C++17 there; needed here regardless
+// of C++ standard since Qt4 never defines it). Only QString has call sites
+// needing this (std::unordered_map<QString, ...> in viewer-window.h); bridges
+// to Qt4's own qHash(const QString&) rather than reimplementing a hash.
+namespace std
+{
+	template <>
+	struct hash<QString>
+	{
+		std::size_t operator()(const QString &key) const noexcept { return static_cast<std::size_t>(qHash(key)); }
+	};
+}
 
 // qsizetype (Qt 5.10). Qt4 container/indexOf APIs are int-based, so ptrdiff_t
 // is wider than anything that gets stored in one here.
