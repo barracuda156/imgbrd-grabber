@@ -100,9 +100,22 @@ include_directories("src/" "../lib/src/" "../lib/" "../cli/src/" ".." ".")
 
 # Moc + uic + rcc: no AUTOMOC/AUTOUIC/AUTORCC (see the note in the top-level
 # CMakeLists.txt), so run them explicitly. Moc runs over every header (a
-# no-op on the ones without Q_OBJECT/Q_GADGET, including the ones filtered
-# out of SOURCES below - moc only needs the header to parse, not the .cpp).
+# genuine no-op on the ones without Q_OBJECT/Q_GADGET) - EXCEPT
+# webview-window.h/video-player.h below, which do declare real signals/slots:
+# mocing a header whose .cpp is excluded from SOURCES isn't a no-op there, it
+# generates qt_static_metacall/vtable references to symbols nothing defines,
+# which only fails at link time - so those two get filtered out of
+# MOC_HEADERS itself, before QT4_WRAP_CPP ever sees them, not just out of
+# SOURCES afterwards.
 file(GLOB_RECURSE MOC_HEADERS "src/*.h")
+include(ListFilterRegex)
+if(NOT USE_WEBENGINE)
+	listFilterRegex(MOC_HEADERS "webview-window")
+endif()
+# video-player.h needs QtMultimedia (QVideoWidget/QMediaPlayer), which isn't
+# linked under Qt4 (see the Qt4 find_package() above) - video playback is
+# postponed for this port, see the matching SOURCES exclusion below.
+listFilterRegex(MOC_HEADERS "video-player")
 QT4_WRAP_CPP(MOC_SOURCES ${MOC_HEADERS})
 QT4_WRAP_UI(UI_HEADERS ${FORMS})
 QT4_ADD_RESOURCES(RCC_SOURCES "resources/resources.qrc")
@@ -117,17 +130,15 @@ endif()
 
 # Exclude WebEngine files when disabled
 if(NOT USE_WEBENGINE)
-	include(ListFilterRegex)
 	listFilterRegex(SOURCES "webview-window")
 endif()
 
 # video-player.cpp needs QtMultimedia (QVideoWidget/QMediaPlayer), which isn't
 # linked under Qt4 (see the Qt4 find_package() above) - video playback is
-# postponed for this port. Exclude the source (and its moc output) rather
-# than deleting it; viewer-window.cpp's useVideoPlayer() already falls back
-# to "no player" at runtime, and this build is Qt4-only, so the exclusion is
-# unconditional here. Restore both when a Qt5+ build comes back.
-include(ListFilterRegex)
+# postponed for this port. Exclude the source rather than deleting it;
+# viewer-window.cpp's useVideoPlayer() already falls back to "no player" at
+# runtime, and this build is Qt4-only, so the exclusion is unconditional
+# here. Restore both when a Qt5+ build comes back.
 listFilterRegex(SOURCES "video-player")
 
 # Breakpad files

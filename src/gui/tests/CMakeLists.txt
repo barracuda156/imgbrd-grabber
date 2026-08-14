@@ -25,6 +25,16 @@ unset(MOC_SOURCES)
 unset(UI_HEADERS)
 unset(RCC_SOURCES)
 file(GLOB_RECURSE MOC_HEADERS "../src/*.h")
+# Same reasoning as gui/CMakeLists.txt: webview-window.h/video-player.h
+# declare real signals/slots whose .cpp is excluded from SOURCES (WebEngine
+# disabled / video postponed) - mocing them here too would generate
+# qt_static_metacall/vtable references nothing defines, undefined at link
+# time. This file re-globs MOC_HEADERS independently (see the note above),
+# so it needs its own copy of the same exclusion, not just gui's.
+if(NOT USE_WEBENGINE)
+	listFilterRegex(MOC_HEADERS "webview-window")
+endif()
+listFilterRegex(MOC_HEADERS "video-player")
 QT4_WRAP_CPP(MOC_SOURCES ${MOC_HEADERS})
 file(GLOB_RECURSE FORMS "../src/*.ui")
 QT4_WRAP_UI(UI_HEADERS ${FORMS})
