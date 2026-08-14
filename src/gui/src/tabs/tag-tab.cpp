@@ -109,9 +109,9 @@ void TagTab::load()
 	}
 
 	const QStringList tags = search.split(" ", Qt::SkipEmptyParts);
-	if (ui->comboEndpoint->isVisible() && !ui->comboEndpoint->currentData().toString().isEmpty()) {
-		const QString endpoint = ui->comboEndpoint->currentData().toString();
-		const QMap<QString, QVariant> input {{ "search", search }};
+	if (ui->comboEndpoint->isVisible() && !q4CurrentData(ui->comboEndpoint).toString().isEmpty()) {
+		const QString endpoint = q4CurrentData(ui->comboEndpoint).toString();
+		const QMap<QString, QVariant> input = q4Map<QString, QVariant>({{ "search", search }});
 		loadTags(SearchQuery(endpoint, input));
 	} else {
 		loadTags(tags);
@@ -121,7 +121,7 @@ void TagTab::load()
 void TagTab::write(QJsonObject &json) const
 {
 	json["type"] = QStringLiteral("tag");
-	json["endpoint"] = ui->comboEndpoint->currentData().toString();
+	json["endpoint"] = q4CurrentData(ui->comboEndpoint).toString();
 	json["tags"] = QJsonArray::fromStringList(m_search->toPlainText().split(' ', Qt::SkipEmptyParts));
 	json["page"] = ui->spinPage->value();
 	json["perpage"] = ui->spinImagesPerPage->value();
@@ -342,12 +342,16 @@ void TagTab::setSources(const QList<Site *> &sources)
 		// Merge all endpoints for that given source
 		QMap<QString, ApiEndpoint*> sourceEndpoints;
 		for (const Api *api : site->getApis()) {
-			sourceEndpoints.insert(api->endpoints());
+			// Qt4 has no QMap::insert(const QMap&) bulk-merge overload
+			// (Qt 5.15); unite() is the Qt4-era equivalent.
+			sourceEndpoints.unite(api->endpoints());
 		}
 
 		// Intersect all endpoints among sources
 		const auto &keysList = sourceEndpoints.keys();
-		const auto keys = QSet<QString>(keysList.begin(), keysList.end());
+		// Qt4 has no QSet iterator-range constructor (Qt 5.14); fromList()
+		// is the Qt4-era way to build one from a QList.
+		const auto keys = QSet<QString>::fromList(keysList);
 		if (!init) {
 			commonEndpoints = keys;
 			for (const QString &key : keys) {
