@@ -44,7 +44,20 @@ QUrl NetworkReply::url() const
 QVariant NetworkReply::attribute(QNetworkRequest::Attribute code) const
 {
 	if (m_reply != nullptr) {
-		return m_reply->attribute(code);
+		QVariant ret = m_reply->attribute(code);
+
+		// Qt 4.8 predates HTTP 308 (RFC 7538) and leaves RedirectionTargetAttribute
+		// unset for it, so the reply finishes with NoError and an empty body.
+		// Backfill the attribute from the Location header so consumers can follow.
+		if (code == QNetworkRequest::RedirectionTargetAttribute && !ret.isValid()) {
+			const int statusCode = m_reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+			const QByteArray location = m_reply->rawHeader("Location");
+			if (statusCode == 308 && !location.isEmpty()) {
+				ret = QUrl::fromEncoded(location);
+			}
+		}
+
+		return ret;
 	}
 	return QVariant();
 }
