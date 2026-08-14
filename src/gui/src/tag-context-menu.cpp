@@ -54,9 +54,9 @@ TagContextMenu::TagContextMenu(QString tag, QList<Tag> allTags, QUrl browserUrl,
 
 	// Removed tags
 	if (profile->getRemovedTags().contains(m_tag)) {
-		addAction(QIcon(":/images/icons/eye-plus.png"), tr("Don't remove"), this, &TagContextMenu::unremove);
+		addAction(QIcon(":/images/icons/eye-plus.png"), tr("Don't remove"), this, SLOT(unremove()));
 	} else {
-		addAction(QIcon(":/images/icons/eye-minus.png"), tr("Remove"), this, &TagContextMenu::remove);
+		addAction(QIcon(":/images/icons/eye-minus.png"), tr("Remove"), this, SLOT(remove()));
 	}
 	addSeparator();
 
