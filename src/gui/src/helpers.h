@@ -9,6 +9,8 @@ class QComboBox;
 class QDialog;
 class QLayout;
 class QSettings;
+class QTabBar;
+class QTabWidget;
 class QWidget;
 
 
@@ -22,6 +24,9 @@ void setupDialogShortcuts(QDialog *dialog, QSettings *settings);
 void q4SetCurrentText(QComboBox *combo, const QString &text);
 // QComboBox::currentData (Qt 5.2). Qt4 only has itemData(index).
 QVariant q4CurrentData(const QComboBox *combo);
+// QTabWidget::tabBar() was made public in Qt 5.4; Qt4's is protected.
+// findChild() reaches it without needing access to the protected accessor.
+QTabBar *q4TabBar(QTabWidget *tabWidget);
 
 QString baseStyle(const QSettings *settings);
 bool isDarkTheme(const QSettings *settings);

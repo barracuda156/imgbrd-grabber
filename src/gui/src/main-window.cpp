@@ -1,6 +1,7 @@
 #include "main-window.h"
 #include <QCloseEvent>
 #include <QCompleter>
+#include <QCryptographicHash>
 #include <QDesktopServices>
 #include <QDir>
 #include <QFile>
@@ -36,6 +37,7 @@
 #include "downloader/download-queue.h"
 #include "filename/filename.h"
 #include "functions.h"
+#include "functor-slot.h"
 #include "helpers.h"
 #include "logger.h"
 #include "models/api/api.h"
@@ -271,12 +273,15 @@ void MainWindow::init(const QStringList &args, const QMap<QString, QString> &par
 	m_downloadQueue = new DownloadQueue(maxConcurrency, this);
 
 	// Tab bar context menu
-	ui->tabWidget->tabBar()->setContextMenuPolicy(Qt::CustomContextMenu);
-	connect(ui->tabWidget->tabBar(), SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(tabContextMenuRequested(QPoint)));
+	q4TabBar(ui->tabWidget)->setContextMenuPolicy(Qt::CustomContextMenu);
+	connect(q4TabBar(ui->tabWidget), SIGNAL(customContextMenuRequested(QPoint)), this, SLOT(tabContextMenuRequested(QPoint)));
 
 	// Monitors tab
 	m_monitoringCenter = new MonitoringCenter(m_profile, m_downloadQueue, this);
-	connect(m_monitoringCenter, &MonitoringCenter::notify, [this](const Monitor &monitor, const QString &msg) {
+	// Qt4's signals: macro expands to protected (Qt5/6: public), so the PMF
+	// form (&MonitoringCenter::notify) can't be taken from outside the class;
+	// route through the functor adapter with the old-style SIGNAL() macro.
+	connectFunctorMonitorNotify(m_monitoringCenter, SIGNAL(notify(Monitor,QString)), this, [this](const Monitor &monitor, const QString &msg) {
 		Q_UNUSED(monitor)
 		if (m_trayIcon != nullptr && m_trayIcon->isVisible()) {
 			m_trayIcon->showMessage(tr("Grabber monitoring"), msg, QSystemTrayIcon::Information);
@@ -639,7 +644,9 @@ void MainWindow::tabClosed(SearchTab *tab)
 	tab->write(obj);
 	m_closedTabs.push(obj);
 	if (m_closedTabs.count() > CLOSED_TAB_HISTORY_MAX) {
-		m_closedTabs.removeFirst();
+		// QStack<T>::removeFirst() (Qt 5.2, a QVector convenience alias); Qt4's
+		// QVector (QStack's base) only has remove(int).
+		m_closedTabs.remove(0);
 	}
 
 	ui->actionRestoreLastClosedTab->setEnabled(true);
@@ -933,19 +940,21 @@ void MainWindow::tabContextMenuRequested(const QPoint &pos)
 {
 	Q_UNUSED(pos)
 
-	int tabIndex = ui->tabWidget->tabBar()->tabAt(pos);
+	int tabIndex = q4TabBar(ui->tabWidget)->tabAt(pos);
 
 	auto *menu = new QMenu(this);
 	if (tabIndex != -1) {
 		auto *tab = dynamic_cast<SearchTab*>(ui->tabWidget->widget(tabIndex));
 		if (tab != nullptr && tab->maximumWidth() != 16777214) {
+			// Qt4 has no QMenu::addAction(icon, text, functor) overload (Qt
+			// 5.6); route through the project's functor-slot adapter instead.
 			if (tab->isLocked()) {
-				menu->addAction(QIcon(":/images/icons/unlock.png"), tr("Unlock tab"), [this, tab]() {
+				connectFunctor(menu->addAction(QIcon(":/images/icons/unlock.png"), tr("Unlock tab")), SIGNAL(triggered()), this, [this, tab]() {
 					tab->setLocked(false);
 					updateTabTitle(tab);
 				});
 			} else {
-				menu->addAction(QIcon(":/images/icons/lock.png"), tr("Lock tab"), [this, tab]() {
+				connectFunctor(menu->addAction(QIcon(":/images/icons/lock.png"), tr("Lock tab")), SIGNAL(triggered()), this, [this, tab]() {
 					tab->setLocked(true);
 					updateTabTitle(tab);
 				});

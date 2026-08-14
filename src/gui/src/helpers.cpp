@@ -5,6 +5,8 @@
 #include <QLayout>
 #include <QMessageBox>
 #include <QStyleFactory>
+#include <QTabBar>
+#include <QTabWidget>
 #if defined(Q_OS_WIN)
 	#include <comdef.h>
 	#include <QDir>
@@ -127,4 +129,9 @@ void q4SetCurrentText(QComboBox *combo, const QString &text)
 QVariant q4CurrentData(const QComboBox *combo)
 {
 	return combo->itemData(combo->currentIndex());
+}
+
+QTabBar *q4TabBar(QTabWidget *tabWidget)
+{
+	return tabWidget->findChild<QTabBar *>();
 }
