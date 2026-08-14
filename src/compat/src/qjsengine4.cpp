@@ -56,6 +56,67 @@ static const char *POLYFILL_PREAMBLE =
 	"})();";
 
 
+QJSValue QJSEngine::toScriptValue(const QVariant &value)
+{
+	switch (value.type()) {
+		case QVariant::Invalid:
+			return QJSValue(QScriptValue::UndefinedValue);
+		case QVariant::Bool:
+			return QJSValue(value.toBool());
+		case QVariant::Int:
+			return QJSValue(value.toInt());
+		case QVariant::UInt:
+			return QJSValue(value.toUInt());
+		case QVariant::LongLong:
+		case QVariant::ULongLong:
+		case QVariant::Double:
+			return QJSValue(value.toDouble());
+		case QVariant::Char:
+			return QJSValue(QString(value.toChar()));
+		case QVariant::String:
+			return QJSValue(value.toString());
+		case QVariant::StringList:
+			return toScriptValue(value.toStringList());
+		case QVariant::List:
+			return toScriptValue(value.toList());
+		case QVariant::Map:
+			return toScriptValue(value.toMap());
+		case QVariant::Date:
+		case QVariant::DateTime:
+			return QJSValue(newDate(value.toDateTime()));
+		default:
+			return QJSValue(qScriptValueFromValue(this, value));
+	}
+}
+
+QJSValue QJSEngine::toScriptValue(const QVariantMap &value)
+{
+	QJSValue obj = newObject();
+	for (auto it = value.constBegin(); it != value.constEnd(); ++it) {
+		obj.setProperty(it.key(), toScriptValue(it.value()));
+	}
+	return obj;
+}
+
+QJSValue QJSEngine::toScriptValue(const QVariantList &value)
+{
+	QJSValue arr = newArray(static_cast<uint>(value.count()));
+	for (int i = 0; i < value.count(); ++i) {
+		arr.setProperty(static_cast<quint32>(i), toScriptValue(value.at(i)));
+	}
+	return arr;
+}
+
+QJSValue QJSEngine::toScriptValue(const QStringList &value)
+{
+	QJSValue arr = newArray(static_cast<uint>(value.count()));
+	for (int i = 0; i < value.count(); ++i) {
+		arr.setProperty(static_cast<quint32>(i), QJSValue(value.at(i)));
+	}
+	return arr;
+}
+
+
 QJSEngine::QJSEngine(QObject *parent)
 	: QScriptEngine(parent)
 {

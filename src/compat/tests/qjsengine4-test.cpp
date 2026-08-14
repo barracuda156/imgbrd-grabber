@@ -191,6 +191,47 @@ int main(int argc, char *argv[])
 		CHECK(list.at(2).toMap().value("deep").toBool());
 	}
 
+	// 7c. toScriptValue: the manual QVariant-family conversion that bypasses
+	// QScriptEnginePrivate::objectFromVariantMap (crashed on ppc/10.6 - every
+	// E-Hentai search died converting the identity map in detailsUrl)
+	{
+		QJSValue empty = engine.toScriptValue(QVariantMap());
+		CHECK(empty.isObject());
+
+		QVariantMap map;
+		map.insert("str", QString("value"));
+		map.insert("num", 3.5);
+		map.insert("big", Q_INT64_C(4294967296));
+		map.insert("flag", true);
+		map.insert("nothing", QVariant());
+		map.insert("list", QVariantList() << 1 << QString("two"));
+		QVariantMap sub;
+		sub.insert("deep", 7);
+		map.insert("sub", sub);
+		map.insert("when", QDateTime(QDate(2024, 1, 15), QTime(5, 0, 0), Qt::UTC));
+
+		engine.globalObject().setProperty("conv", engine.toScriptValue(map));
+		CHECK_EQ(engine.evaluate("conv.str").toString(), QString("value"));
+		CHECK_EQ(engine.evaluate("conv.num").toNumber(), 3.5);
+		CHECK_EQ(qint64(engine.evaluate("conv.big").toNumber()), Q_INT64_C(4294967296));
+		CHECK(engine.evaluate("conv.flag === true").toBool());
+		CHECK(engine.evaluate("conv.nothing === undefined").toBool());
+		CHECK(engine.evaluate("conv.list instanceof Array").toBool());
+		CHECK_EQ(engine.evaluate("conv.list.length").toInt(), 2);
+		CHECK_EQ(engine.evaluate("conv.list[1]").toString(), QString("two"));
+		CHECK_EQ(engine.evaluate("conv.sub.deep").toInt(), 7);
+		CHECK(engine.evaluate("conv.when instanceof Date").toBool());
+		CHECK_EQ(qint64(engine.evaluate("conv.when.getTime()").toNumber()), Q_INT64_C(1705294800000));
+
+		engine.globalObject().setProperty("convList", engine.toScriptValue(QStringList() << "a" << "b"));
+		CHECK(engine.evaluate("convList instanceof Array").toBool());
+		CHECK_EQ(engine.evaluate("convList.join('-')").toString(), QString("a-b"));
+
+		// The detailsUrl shape: converted map passed as a call() argument
+		QJSValue fn = engine.evaluate("(function(identity) { return typeof identity === 'object' && identity.sub.deep === 7; })");
+		CHECK(fn.call(QJSValueList() << engine.toScriptValue(map)).toBool());
+	}
+
 	// 8. E621's created_at goes through Date.parse: with the polyfill it must
 	// be a number, not NaN (WP0.2's known non-fatal wart, now fixed)
 	{

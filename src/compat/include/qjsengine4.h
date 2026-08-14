@@ -27,6 +27,7 @@
 #include <QDateTime>
 #include <QMetaType>
 #include <QString>
+#include <QStringList>
 #include <QVariant>
 
 class QJSValue;
@@ -142,6 +143,18 @@ class QJSEngine : public QScriptEngine
 			}
 			return result.isValid() ? QJSValue(result) : QJSValue(QScriptValue::UndefinedValue);
 		}
+
+		// Qt4.8's qScriptValueFromValue() routes the QVariant container types
+		// through QScriptEnginePrivate::create()/objectFromVariantMap(), which
+		// segfaults on big-endian PPC (10.6/ppc: every E-Hentai search died in
+		// there converting the image identity map for detailsUrl). The public
+		// newObject()/newArray()/setProperty() surface is proven good on that
+		// hardware - the site models run on it - so the QVariant family is
+		// converted by hand and the template kept only for other types.
+		QJSValue toScriptValue(const QVariant &value);
+		QJSValue toScriptValue(const QVariantMap &value);
+		QJSValue toScriptValue(const QVariantList &value);
+		QJSValue toScriptValue(const QStringList &value);
 
 		template <typename T>
 		QJSValue toScriptValue(const T &value)
