@@ -31,6 +31,7 @@ class DetailsWindow;
 class ImageDownloader;
 class ImageLoader;
 class ImageLoaderQueue;
+class Player;
 class SearchTab;
 class VideoPlayer;
 
@@ -167,7 +168,7 @@ class ViewerWindow : public QWidget
 		QPixmap m_displayImage;
 		bool m_labelImageScaled;
 		GifPlayer *m_gifPlayer = nullptr;
-		VideoPlayer *m_videoPlayer = nullptr;
+		Player *m_videoPlayer = nullptr;
 
 		// Buttons
 		std::unordered_map<QString, ButtonInstance> m_buttons;

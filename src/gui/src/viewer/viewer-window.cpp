@@ -42,6 +42,9 @@
 #include "viewer/details-window.h"
 #include "viewer/players/gif-player.h"
 #include "viewer/players/video-player.h"
+#ifdef USE_PHONON
+	#include "viewer/players/phonon-player.h"
+#endif
 
 
 ViewerWindow::ViewerWindow(QList<QSharedPointer<Image>> images, const QSharedPointer<Image> &image, Site *site, Profile *profile, MainWindow *parent, SearchTab *tab)
@@ -143,8 +146,13 @@ ViewerWindow::ViewerWindow(QList<QSharedPointer<Image>> images, const QSharedPoi
 
 	if (useVideoPlayer()) {
 		// getAlignments("imagePositionVideo")
-		m_videoPlayer = new VideoPlayer(m_settings, this);
-		m_stackedWidget->addWidget(m_videoPlayer);
+		#if defined(USE_PHONON)
+			m_videoPlayer = new PhononPlayer(m_settings, this);
+			m_stackedWidget->addWidget(m_videoPlayer);
+		#elif (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0))
+			m_videoPlayer = new VideoPlayer(m_settings, this);
+			m_stackedWidget->addWidget(m_videoPlayer);
+		#endif
 	}
 
 	m_labelImage->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -956,12 +964,13 @@ Qt::Alignment ViewerWindow::getAlignments(const QString &type)
 
 bool ViewerWindow::useVideoPlayer() const
 {
-#if (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0))
+#if (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0)) || defined(USE_PHONON)
 	return m_settings->value("Viewer/useVideoPlayer", true).toBool();
 #else
 	// VideoPlayer needs QtMultimedia (QVideoWidget/QMediaPlayer), which isn't
 	// available under Qt4 - video playback is postponed for this port, see
 	// video-player.cpp/.h (left untouched, ready to restore on a Qt5+ build).
+	// No Phonon found either (see USE_PHONON in gui/CMakeLists.txt).
 	return false;
 #endif
 }

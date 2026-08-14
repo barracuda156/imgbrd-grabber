@@ -34,6 +34,19 @@ endif()
 find_package(Qt4 REQUIRED QtCore QtGui QtNetwork QtScript QtSql QtXml)
 set(QT_LIBRARIES Qt4::QtCore Qt4::QtGui Qt4::QtNetwork Qt4::QtScript Qt4::QtSql Qt4::QtXml)
 
+# Optional Phonon for in-viewer video playback (Qt4)
+find_path(PHONON_INCLUDE_DIR phonon/mediaobject.h)
+find_library(PHONON_LIBRARY NAMES phonon)
+if(PHONON_INCLUDE_DIR AND PHONON_LIBRARY)
+	set(USE_PHONON 1)
+	add_definitions(-DUSE_PHONON=1)
+	include_directories(${PHONON_INCLUDE_DIR})
+	list(APPEND LIBS ${PHONON_LIBRARY})
+	message(STATUS "Compiling GUI with Phonon video support")
+else()
+	message(STATUS "Compiling GUI without Phonon video support")
+endif()
+
 # Optional WebEngine components
 if(TARGET Qt6::WebEngineCore AND TARGET Qt6::WebEngineWidgets)
 	set(QT_LIBRARIES ${QT_LIBRARIES} Qt6::WebEngineCore Qt6::WebEngineWidgets)
@@ -101,16 +114,19 @@ include_directories("src/" "../lib/src/" "../lib/" "../cli/src/" ".." ".")
 # Moc + uic + rcc: no AUTOMOC/AUTOUIC/AUTORCC (see the note in the top-level
 # CMakeLists.txt), so run them explicitly. Moc runs over every header (a
 # genuine no-op on the ones without Q_OBJECT/Q_GADGET) - EXCEPT
-# webview-window.h/video-player.h below, which do declare real signals/slots:
-# mocing a header whose .cpp is excluded from SOURCES isn't a no-op there, it
-# generates qt_static_metacall/vtable references to symbols nothing defines,
-# which only fails at link time - so those two get filtered out of
-# MOC_HEADERS itself, before QT4_WRAP_CPP ever sees them, not just out of
-# SOURCES afterwards.
+# webview-window.h/video-player.h/phonon-player.h below, which do declare
+# real signals/slots: mocing a header whose .cpp is excluded from SOURCES
+# isn't a no-op there, it generates qt_static_metacall/vtable references to
+# symbols nothing defines, which only fails at link time - so those get
+# filtered out of MOC_HEADERS itself, before QT4_WRAP_CPP ever sees them, not
+# just out of SOURCES afterwards.
 file(GLOB_RECURSE MOC_HEADERS "src/*.h")
 include(ListFilterRegex)
 if(NOT USE_WEBENGINE)
 	listFilterRegex(MOC_HEADERS "webview-window")
+endif()
+if(NOT USE_PHONON)
+	listFilterRegex(MOC_HEADERS "phonon-player")
 endif()
 # video-player.h needs QtMultimedia (QVideoWidget/QMediaPlayer), which isn't
 # linked under Qt4 (see the Qt4 find_package() above) - video playback is
@@ -131,6 +147,11 @@ endif()
 # Exclude WebEngine files when disabled
 if(NOT USE_WEBENGINE)
 	listFilterRegex(SOURCES "webview-window")
+endif()
+
+# Exclude the Phonon player when disabled (no Phonon found)
+if(NOT USE_PHONON)
+	listFilterRegex(SOURCES "phonon-player")
 endif()
 
 # video-player.cpp needs QtMultimedia (QVideoWidget/QMediaPlayer), which isn't
