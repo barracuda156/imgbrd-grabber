@@ -88,7 +88,11 @@ void StartWindow::save()
 		QString op;
 		while (!pth.exists() && pth.path() != op) {
 			op = pth.path();
-			pth.setPath(pth.path().remove(QRegularExpression("/([^/]+)$")));
+			// QString::remove(const QRegularExpression &) (Qt 5.0) can't be
+			// shimmed onto QString; removeRegex() needs a named lvalue too
+			// (pth.path() returns by value).
+			QString trimmedPath = pth.path();
+			pth.setPath(removeRegex(trimmedPath, QRegularExpression("/([^/]+)$")));
 		}
 		if (pth.path() == op) {
 			error(this, tr("An error occurred creating the save folder."));
