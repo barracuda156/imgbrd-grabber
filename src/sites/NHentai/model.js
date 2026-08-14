@@ -93,16 +93,14 @@ export var source = {
                 parse: function (src) {
                     var data = JSON.parse(src);
                     var tags = data["tags"].map(makeTag);
-                    var images = data["pages"].map(function (page) {
-                        return ({
-                            created_at: data["upload_date"],
-                            tags: tags,
-                            file_url: imageUrl(page["path"]),
-                            width: page["width"],
-                            height: page["height"],
-                            preview_url: thumbnailUrl(page["thumbnail"]),
-                        });
-                    });
+                    var images = data["pages"].map(function (page) { return ({
+                        created_at: data["upload_date"],
+                        tags: tags,
+                        file_url: imageUrl(page["path"]),
+                        width: page["width"],
+                        height: page["height"],
+                        preview_url: thumbnailUrl(page["thumbnail"]),
+                    }); });
                     return {
                         images: images,
                         pageCount: 1,

@@ -5,31 +5,32 @@ function completeImage(img) {
     return img;
 }
 var imgMap = {
-    "ext": "file.ext",
+    "ext": "files.meta.ext",
     "change": "change_seq",
     "creator_id": "uploader_id",
     "id": "id",
     "rating": "rating",
-    "file_url": "file.url",
-    "width": "file.width",
-    "height": "file.height",
-    "file_size": "file.size",
-    "preview_url": "preview.url",
-    "preview_width": "preview.width",
-    "preview_height": "preview.height",
-    "sample_url": "sample.url",
-    "sample_height": "sample.height",
-    "sample_width": "sample.width",
-    "md5": "file.md5",
-    "has_children": "relationships.has_children",
+    "file_url": "files.original.url",
+    "width": "files.original.width",
+    "height": "files.original.height",
+    "file_size": "files.meta.size",
+    "preview_url": "files.preview.jpg",
+    "preview_width": "files.preview.width",
+    "preview_height": "files.preview.height",
+    "sample_url": "files.sample.jpg",
+    "sample_height": "files.sample.height",
+    "sample_width": "files.sample.width",
+    "md5": "files.meta.md5",
+    "has_children": "has.children",
     "parent_id": "relationships.parent_id",
-    "score": "score.total",
+    "score": "stats.score.total",
     "sources": "sources",
 };
 function parseImage(raw) {
+    var _a;
     var img = Grabber.mapFields(raw, imgMap);
     img.created_at = Math.floor(Date.parse(raw.created_at) / 1000);
-    img.has_comments = raw.comment_count > 0;
+    img.has_comments = ((_a = raw.stats) === null || _a === void 0 ? void 0 : _a.comment_count) > 0;
     // Determine flags
     img.status = "active";
     if (raw.flags.pending === true) {
@@ -41,14 +42,19 @@ function parseImage(raw) {
     else if (raw.flags.deleted === true) {
         img.status = "deleted";
     }
-    var tags = [];
-    for (var type in raw.tags) {
-        for (var _i = 0, _a = raw.tags[type]; _i < _a.length; _i++) {
-            var name_1 = _a[_i];
-            tags.push({ name: name_1, type: type });
-        }
+    if (Array.isArray(raw.tags)) {
+        img.tags = raw.tags;
     }
-    img.tags = tags;
+    else {
+        var tags = [];
+        for (var type in raw.tags) {
+            for (var _i = 0, _b = raw.tags[type]; _i < _b.length; _i++) {
+                var name_1 = _b[_i];
+                tags.push({ name: name_1, type: type });
+            }
+        }
+        img.tags = tags;
+    }
     if (!img.md5 || img.md5.length === 0) {
         return null;
     }
@@ -95,7 +101,7 @@ export var source = {
                 url: function (query, opts, previous) {
                     try {
                         var pagePart = Grabber.pageUrl(query.page, previous, 750, "{page}", "a{max}", "b{min}");
-                        return "/posts.json?limit=" + opts.limit + "&page=" + pagePart + "&tags=" + encodeURIComponent(query.search);
+                        return "/posts.json?limit=" + opts.limit + "&page=" + pagePart + "&tags=" + encodeURIComponent(query.search) + "&v2=true";
                     }
                     catch (e) {
                         return { error: e.message };
@@ -108,8 +114,9 @@ export var source = {
                     }
                     var images = [];
                     var invalid = 0;
-                    for (var _i = 0, _a = data["posts"]; _i < _a.length; _i++) {
-                        var image = _a[_i];
+                    var posts = Array.isArray(data) ? data : data["posts"];
+                    for (var _i = 0, posts_1 = posts; _i < posts_1.length; _i++) {
+                        var image = posts_1[_i];
                         var img = parseImage(image);
                         if (!img) {
                             continue;
@@ -128,11 +135,12 @@ export var source = {
             details: {
                 fullResults: true,
                 url: function (id, md5) {
-                    return "/posts/" + id + ".json";
+                    return "/posts/" + id + ".json?v2=true&mode=extended";
                 },
                 parse: function (src) {
                     var data = JSON.parse(src);
-                    return parseImage(data["post"]);
+                    var post = "id" in data ? data : data["post"];
+                    return parseImage(post);
                 },
             },
             tags: {
@@ -188,7 +196,7 @@ export var source = {
                     var wiki = Grabber.regexToConst("wiki", '<div id="excerpt"(?:[^>]+)>(?<wiki>.+?)</div>', src);
                     wiki = wiki ? wiki.replace(/href="\/wiki_pages\/show_or_new\?title=([^"]+)"/g, 'href="$1"') : wiki;
                     return {
-                        tags: Grabber.regexToTags('<li class="category-(?<typeId>[^"]+)">(?:\\s*<a class="wiki-link"[^>]* href="[^"]+">\\?</a>)?(?:\\s*<a[^>]* class="search-inc-tag">[^<]+</a>\\s*<a[^>]* class="search-exl-tag">[^<]+</a>)?\\s*<a[^>]* class="search-tag"\\s+[^>]*href="[^"]+"[^>]*>(?<name>[^<]+)</a>\\s*<span class="post-count">(?<count>[^<]+)</span>\\s*</li>', src),
+                        tags: Grabber.regexToTags('<li class="category-(?<typeId>[^"]+)">(?:\\s*<a class="wiki-link"[^>]* href="[^"]+">\\?</a>)?(?:\\s*<a[^>]* class="search-inc-tag">[^<]+</a>\\s*<a[^>]* class="search-exl-tag">[^<]+</a>)?\\s*<a[^>]* class="search-tag"\\s+[^>]*href="[^"]+"[^>]*>(?<name>[^<]+)</a>\\s*<span class="post-count">(?<count>[^<]+)</span>\\s*</li>|<li[^>]*\\sdata-name="(?<name_2>[^"]+)"[^>]*\\sdata-category="(?<type>[^"]+)"[^>]*\\sdata-count="(?<count_2>\\d+)"[^>]*>', src),
                         images: Grabber.regexToImages('<article[^>]* id="[^"]*" class="[^"]*"\\s+data-id="(?<id>[^"]*)"\\s+data-has-sound="[^"]*"\\s+data-tags="(?<tags>[^"]*)"\\s+data-rating="(?<rating>[^"]*)"\\s+data-flags="(?<flags>[^"]*)"\\s+data-uploader-id="(?<creator_id>[^"]*)"(?:\\s+data-uploader="(?<author>[^"]*)")?\\s+[^>]*data-file-url="(?<file_url>[^"]*)"\\s+data-large-file-url="(?<sample_url>[^"]*)"\\s+data-preview-file-url="(?<preview_url>[^"]*)"', src).map(completeImage),
                         wiki: wiki,
                         pageCount: Grabber.regexToConst("page", '>(?<page>\\d+)</(?:a|span)></li><li[^<]*><(?:a|span)[^>]*>(?:&gt;&gt;|<i class="[^"]+"></i>)<', src),

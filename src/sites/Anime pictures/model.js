@@ -26,7 +26,7 @@ function completeImage(img, raw) {
     if (!img.preview_url && !img.sample_url && !img.file_url) {
         var domain = "anime-pictures.net";
         var md5Part = ((_a = img.md5) === null || _a === void 0 ? void 0 : _a.substring(0, 3)) + "/" + img.md5;
-        var previewExt = raw["have_alpha"] === true ? "png" : "jpg";
+        var previewExt = "png";
         img.preview_url = "//opreviews.".concat(domain, "/").concat(md5Part, "_sp.").concat(previewExt);
         img.sample_url = "//opreviews.".concat(domain, "/").concat(md5Part, "_bp.").concat(previewExt);
         img.file_url = "//oimages.".concat(domain, "/").concat(md5Part, ".").concat(img.ext);

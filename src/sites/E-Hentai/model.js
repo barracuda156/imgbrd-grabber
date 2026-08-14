@@ -104,7 +104,7 @@ function parseList(src) {
     }
     else {
         var possibleModes_1 = ["Minimal", "Minimal+", "Compact", "Extended", "Thumbnail"];
-        var allowedModeOptions = modeOption.filter(function (mode) { return possibleModes_1.indexOf(mode.innerText().trim()) !== -1; });
+        var allowedModeOptions = modeOption.filter(function (m) { return possibleModes_1.indexOf(m.innerText().trim()) !== -1; });
         var validOption = allowedModeOptions.length > 0 ? allowedModeOptions[0] : modeOption[0];
         mode = validOption.attr("value");
         if (["m", "p", "l", "e", "t"].indexOf(mode) === -1) {
@@ -210,26 +210,33 @@ export var source = {
                     return "/g/" + query.md5 + "/?p=" + (query.page - 1);
                 },
                 parse: function (src) {
-                    var _a;
+                    var _a, _b, _c;
                     var html = Grabber.parseHTML(src);
                     var posted = (_a = src.match(/>Posted:<\/td>\s*<td.*?>(.+?)</)) === null || _a === void 0 ? void 0 : _a[1];
-                    var author = html.find("#gdn a")[0].innerText();
-                    /*const tags: ITag[] = [];
-                    const tagGroups = html.find("#taglist")[0].find("tr");
-                    for (const tagGroup of tagGroups) {
-                        const td = tagGroup.find("td");
-                        let type = td[0].innerText();
+                    var author = (_c = (_b = html.find("#gdn a")) === null || _b === void 0 ? void 0 : _b[0]) === null || _c === void 0 ? void 0 : _c.innerText();
+                    var tags = [];
+                    var tagGroups = html.find("#taglist")[0].find("tr");
+                    var _loop_1 = function (tagGroup) {
+                        var td = tagGroup.find("td");
+                        var type = td[0].innerText();
                         type = type.substr(0, type.length - 1);
-                        const list = td[1].find("a").map((tag: any) => tag.innerText());
-                        tags.push(...list.map((name: string) => ({ type, name })));
-                    }*/
+                        var list = td[1].find("a").map(function (tag) { return tag.innerText(); });
+                        tags.push.apply(tags, list.map(function (name) { return ({ type: type, name: name }); }));
+                    };
+                    for (var _i = 0, tagGroups_1 = tagGroups; _i < tagGroups_1.length; _i++) {
+                        var tagGroup = tagGroups_1[_i];
+                        _loop_1(tagGroup);
+                    }
                     var images = [];
                     var matches = Grabber.regexMatches('<div class="gdtm"[^>]*><div style="(?<div_style>[^"]+)"><a href="(?<page_url>[^"]+)"><img[^>]*></a></div>', src);
                     if (matches.length < 1) {
                         matches = Grabber.regexMatches('<div class="gdtl"[^>]*><a href="(?<page_url>[^"]+)"><img[^>]*src="(?<preview_url>[^"]+)"[^>]*></a></div>', src);
                     }
-                    for (var _i = 0, matches_1 = matches; _i < matches_1.length; _i++) {
-                        var match = matches_1[_i];
+                    if (matches.length < 1) {
+                        matches = Grabber.regexMatches('<a href="(?<page_url>[^"]+/s/[^"]+)">(?:<div>)?<div title="Page [0-9]+: (?<filename>[^"]+)" style="(?<div_style>[^"]+)"></div>', src);
+                    }
+                    for (var _d = 0, matches_1 = matches; _d < matches_1.length; _d++) {
+                        var match = matches_1[_d];
                         if ("div_style" in match) {
                             var styles = cssToObject(match["div_style"]);
                             delete match["div_style"];
@@ -244,7 +251,7 @@ export var source = {
                         }
                         match["created_at"] = posted;
                         match["author"] = author;
-                        // match["tags"] = tags;
+                        match["tags"] = tags;
                         images.push(match);
                     }
                     return {

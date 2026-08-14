@@ -1,5 +1,17 @@
+var tagTypeMap = {
+    "tag": "general",
+    "metadata": "meta",
+};
 function completeImage(img) {
     img.author = img.owner;
+    if ("tag_info" in img) {
+        var tagInfo = img["tag_info"];
+        img.tags = tagInfo.map(function (tag) { return ({
+            name: tag.tag,
+            type: tagTypeMap[tag.type] || tag.type,
+            count: tag.count,
+        }); });
+    }
     if ((!img.file_url || img.file_url.length < 5) && img.preview_url) {
         img.file_url = img.preview_url
             .replace("/thumbnails/", "/images/")
@@ -67,10 +79,22 @@ export var source = {
                     return "/index.php?page=dapi&s=post&q=index&limit=" + opts.limit + "&pid=" + page + "&tags=" + encodeURIComponent(search);
                 },
                 parse: function (src) {
+                    var _a, _b, _c;
                     var parsed = Grabber.parseXML(src);
+                    if (!parsed) {
+                        return { error: "Invalid XML response" };
+                    }
                     // Handle error messages
-                    if ("response" in parsed && parsed["response"]["@attributes"]["success"] === "false") {
+                    if (((_b = (_a = parsed === null || parsed === void 0 ? void 0 : parsed["response"]) === null || _a === void 0 ? void 0 : _a["@attributes"]) === null || _b === void 0 ? void 0 : _b["success"]) === "false") {
                         return { error: parsed["response"]["@attributes"]["reason"] };
+                    }
+                    if ("error" in parsed) {
+                        var error = parsed["error"];
+                        return { error: typeof error === "string" ? error : String(error["#text"] || "Unknown API error") };
+                    }
+                    // Validate the shape of the response
+                    if (!(parsed === null || parsed === void 0 ? void 0 : parsed["posts"])) {
+                        return { error: "Invalid XML response (no posts found)" };
                     }
                     var data = Grabber.makeArray(parsed.posts.post);
                     var images = [];
@@ -85,8 +109,58 @@ export var source = {
                     }
                     return {
                         images: images,
-                        imageCount: parsed.posts["@attributes"]["count"],
+                        imageCount: (_c = parsed.posts["@attributes"]) === null || _c === void 0 ? void 0 : _c["count"],
                     };
+                },
+            },
+        },
+        json: {
+            name: "JSON",
+            auth: [],
+            maxLimit: 100,
+            search: {
+                url: function (query, opts) {
+                    var page = query.page - 1;
+                    var search = query.search.replace(/(^| )order:/gi, "$1sort:");
+                    var fav = search.match(/(?:^| )fav:(\d+)(?:$| )/);
+                    if (fav) {
+                        return { error: "JSON API cannot search favorites" };
+                    }
+                    return "/index.php?page=dapi&s=post&q=index&limit=" + opts.limit + "&pid=" + page + "&tags=" + encodeURIComponent(search) + "&json=1";
+                },
+                parse: function (src) {
+                    var parsed = JSON.parse(src);
+                    // Handle error messages
+                    if (typeof parsed === "string") {
+                        return { error: parsed };
+                    }
+                    // Handle the old format
+                    if (Array.isArray(parsed)) {
+                        parsed = {
+                            "@attributes": {},
+                            "post": parsed,
+                        };
+                    }
+                    var images = [];
+                    for (var _i = 0, _a = parsed["post"]; _i < _a.length; _i++) {
+                        var image = _a[_i];
+                        images.push(completeImage(image));
+                    }
+                    return {
+                        images: images,
+                        imageCount: parsed["@attributes"]["count"],
+                    };
+                },
+            },
+            details: {
+                url: function (id, md5, opts) {
+                    return "/index.php?page=dapi&s=post&q=index&id=" + id + "&fields=tag_info&json=1";
+                },
+                parse: function (src) {
+                    var parsed = JSON.parse(src);
+                    var post = "post" in parsed ? parsed["post"] : parsed;
+                    var image = Array.isArray(post) ? post[0] : post;
+                    return completeImage(image);
                 },
             },
         },
@@ -118,22 +192,22 @@ export var source = {
                     if (src.indexOf("Unable to search this deep") !== -1) {
                         return { error: "Page too far" };
                     }
-                    var pageCountRaw = Grabber.regexMatch('<a href="[^"]+pid=(?<page>\\d+)[^"]*"[^>]*>[^<]+</a>\\s*(?:<b>(?<last>\\d+)</b>\\s*)?(?:</div>|<br ?/>)', src);
-                    var pageCount = pageCountRaw && (pageCountRaw["last"] || pageCountRaw["page"]);
-                    var images = Grabber.regexToImages('(?:<span[^>]*(?: id="?\\w(?<id>\\d+)"?)?>\\s*)?<a[^>]*(?: id="?\\w(?<id_2>\\d+)"?)[^>]*>\\s*<img [^>]*(?:src|data-original)="(?<preview_url>[^"]+/thumbnail_(?<md5>[^.]+)\\.[^"]+)" [^>]*title="\\s*(?<tags>[^"]+)"[^>]*/?>\\s*</a>|<img\\s+class="preview"\\s+src="(?<preview_url_2>[^"]+/thumbnail_(?<md5_2>[^.]+)\\.[^"]+)" [^>]*title="\\s*(?<tags_2>[^"]+)"[^>]*/?>', src);
+                    var pageCountRaw = Grabber.regexMatch('<a href="[^"]+pid=(?<page>\\d+)[^"]*"[^>]*>[^<]+</a>\\s*(?:<b>(?<page_2>\\d+)</b>\\s*)?(?:</div>|<br ?/>)|<a href="[^"]+pid=(?<page_3>\\d+)[^"]*"[^>]*>(?:&raquo;|>>)</a>', src);
+                    var pageCount = pageCountRaw && pageCountRaw["page"];
+                    var images = Grabber.regexToImages('(?:<span[^>]*(?:\\sid="?\\w(?<id>\\d+)"?)?>\\s*)?<a[^>]*(?:\\sid="?\\w(?<id_2>\\d+)"?)[^>]*>\\s*<img [^>]*(?:src|data-original)="(?<preview_url>[^"]+/thumbnail_(?<md5>[^.]+)\\.[^"]+)" [^>]*title="\\s*(?<tags>[^"]+)"[^>]*/?>\\s*</a>|<img\\s+class="preview"\\s+src="(?<preview_url_2>[^"]+/thumbnail_(?<md5_2>[^.]+)\\.[^"]+)" [^>]*title="\\s*(?<tags_2>[^"]+)"[^>]*/?>', src);
                     for (var _i = 0, images_1 = images; _i < images_1.length; _i++) {
                         var img = images_1[_i];
-                        var json = (_a = src.match(new RegExp("posts\\[" + img.id + "\\]\\s*=\\s*({.+?})"))) === null || _a === void 0 ? void 0 : _a[1];
+                        var json = (_a = src.match(new RegExp("posts\\[" + img.id + "\\]\\s*=\\s*({[\\s*\\S]+?})"))) === null || _a === void 0 ? void 0 : _a[1];
                         if (json) {
-                            img.rating = (_b = json.match(/'rating'\s*:\s*'([^']+)'/)) === null || _b === void 0 ? void 0 : _b[1].toLowerCase();
-                            img.score = (_c = json.match(/'score'\s*:\s*(\d+)/)) === null || _c === void 0 ? void 0 : _c[1];
-                            img.author = (_d = json.match(/'user'\s*:\s*'([^']+)'/)) === null || _d === void 0 ? void 0 : _d[1];
+                            img.rating = (_b = json.match(/["']?rating["']?\s*:\s*["']([^"']+)["']/)) === null || _b === void 0 ? void 0 : _b[1].toLowerCase();
+                            img.score = (_c = json.match(/["']?score["']?\s*:\s*["'](\d+)["']/)) === null || _c === void 0 ? void 0 : _c[1];
+                            img.author = (_d = json.match(/["']?user["']?\s*:\s*["']([^'"]+)["']/)) === null || _d === void 0 ? void 0 : _d[1];
                         }
                     }
                     return {
                         images: images.map(completeImage),
-                        tags: Grabber.regexToTags('<li class="tag-type-(?<type>[^"]+)">(?:[^<]*<a[^>]*>[^<]*</a>)*[^<]*<a[^>]*>(?<name>[^<]*)</a>[^<]*<span[^>]*>(?<count>\\d+)</span>[^<]*</li>', src),
-                        pageCount: pageCount && parseInt(pageCount, 10) / 42 + 1,
+                        tags: Grabber.regexToTags('<li class="tag-type-(?<type>[^"]+)">(?:[^<]*<a[^>]*>[^<]*</a>)*[^<]*<a[^>]*>(?<name>[^<]*)</a>[^<]*<span[^>]*>\\s*(?<count>\\d+)\\s*</span>', src),
+                        pageCount: pageCount ? parseInt(pageCount, 10) / 42 + 1 : undefined,
                     };
                 },
             },
