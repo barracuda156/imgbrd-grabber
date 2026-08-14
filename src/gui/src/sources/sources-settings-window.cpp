@@ -9,6 +9,7 @@
 #include "auth/auth.h"
 #include "cookies.h"
 #include "functions.h"
+#include "helpers.h"
 #include "mixed-settings.h"
 #include "models/api/api.h"
 #include "models/profile.h"
@@ -87,8 +88,7 @@ SourcesSettingsWindow::SourcesSettingsWindow(Profile *profile, Site *site, QWidg
 
 	// Login
 	const QString loginType = site->setting("login/type", "url").toString();
-	static const QMap<QString, QString> typeNames
-	{
+	static const QMap<QString, QString> typeNames = q4Map<QString, QString>({
 		{ "url", tr("Through URL") },
 		{ "http_basic", tr("HTTP Basic") },
 		{ "get", tr("GET") },
@@ -101,9 +101,8 @@ SourcesSettingsWindow::SourcesSettingsWindow(Profile *profile, Site *site, QWidg
 		{ "oauth2_refresh_token", tr("OAuth 2 (refresh token)") },
 		{ "oauth2_authorization_code", tr("OAuth 2 (authorization code)") },
 		{ "oauth2_pkce", tr("OAuth 2 (PKCE)") }
-	};
-	static const QMap<QString, QString> fieldLabels
-	{
+	});
+	static const QMap<QString, QString> fieldLabels = q4Map<QString, QString>({
 		{ "pseudo", tr("Username") },
 		{ "userId", tr("User ID") },
 		{ "password", tr("Password") },
@@ -113,7 +112,7 @@ SourcesSettingsWindow::SourcesSettingsWindow(Profile *profile, Site *site, QWidg
 		{ "consumerSecret", tr("Consumer secret") },
 		{ "accessToken", tr("Access token") },
 		{ "refreshToken", tr("Refresh token") }
-	};
+	});
 	QMultiMap<QString, QLineEdit*> fields;
 	auto auths = m_site->getSourceEngine()->getAuths();
 	int activeLoginIndex = 0;
@@ -364,7 +363,7 @@ void SourcesSettingsWindow::saveSettings()
 	}
 
 	// Login
-	m_site->setSetting("login/type", ui->comboLoginType->currentData(), "url");
+	m_site->setSetting("login/type", q4CurrentData(ui->comboLoginType), "url");
 	for (auto itt = m_credentialFields.begin(); itt != m_credentialFields.end(); ++itt) {
 		for (auto itf = itt.value().begin(); itf != itt.value().end(); ++itf) {
 			m_site->setSetting("auth/" + itf.key(), itf.value()->text(), "");
