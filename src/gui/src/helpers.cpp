@@ -123,3 +123,8 @@ void q4SetCurrentText(QComboBox *combo, const QString &text)
 		combo->setItemText(combo->currentIndex(), text);
 	}
 }
+
+QVariant q4CurrentData(const QComboBox *combo)
+{
+	return combo->itemData(combo->currentIndex());
+}

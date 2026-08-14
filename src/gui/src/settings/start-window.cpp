@@ -99,7 +99,7 @@ void StartWindow::save()
 	settings->endGroup();
 
 	// Language
-	QString lang = ui->comboLanguage->currentData().toString();
+	QString lang = q4CurrentData(ui->comboLanguage).toString();
 	if (settings->value("language", "English").toString() != lang) {
 		settings->setValue("language", lang);
 		emit languageChanged(lang, settings->value("useSystemLocale", true).toBool());

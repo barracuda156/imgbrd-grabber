@@ -1715,7 +1715,7 @@ void OptionsWindow::save()
 		log(QStringLiteral("Disabling application proxy."));
 	}
 
-	const QString lang = ui->comboLanguages->currentData().toString();
+	const QString lang = q4CurrentData(ui->comboLanguages).toString();
 	const bool useSystemLocale = ui->checkUseSystemLocale->isChecked();
 	if (settings->value("language", "English").toString() != lang || settings->value("useSystemLocale", true).toBool() != useSystemLocale) {
 		settings->setValue("language", lang);
