@@ -57,6 +57,9 @@
 #ifdef WIN_FILE_PROPS
 	#include "windows-file-property.h"
 #endif
+#if defined(Q_OS_MAC) && (QT_VERSION < QT_VERSION_CHECK(5, 0, 0))
+	#include <CoreFoundation/CoreFoundation.h>
+#endif
 
 
 int main(int argc, char *argv[])
@@ -67,6 +70,17 @@ int main(int argc, char *argv[])
 
 	#ifdef WIN_FILE_PROPS
 		initializeWindowsProperties();
+	#endif
+
+	#if defined(Q_OS_MAC) && (QT_VERSION < QT_VERSION_CHECK(5, 0, 0))
+		// AppKit auto-appends "Start Dictation..." and "Emoji & Symbols" to the
+		// Edit menu (macOS 10.8+); Qt 4.8's Cocoa menubar sync predates them and
+		// re-adds them on every menubar rebuild, so they accumulate. Opt the app
+		// out entirely via the documented user-default keys, before AppKit
+		// builds any menu.
+		CFPreferencesSetAppValue(CFSTR("NSDisabledDictationMenuItem"), kCFBooleanTrue, kCFPreferencesCurrentApplication);
+		CFPreferencesSetAppValue(CFSTR("NSDisabledCharacterPaletteMenuItem"), kCFBooleanTrue, kCFPreferencesCurrentApplication);
+		CFPreferencesAppSynchronize(kCFPreferencesCurrentApplication);
 	#endif
 
 	QApplication app(argc, argv);

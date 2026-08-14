@@ -47,6 +47,12 @@ else()
 	message(STATUS "Compiling GUI without Phonon video support")
 endif()
 
+# CoreFoundation for the CFPreferences calls in main() (Edit-menu dictation opt-out)
+if(APPLE)
+	find_library(COREFOUNDATION_LIBRARY CoreFoundation)
+	list(APPEND LIBS ${COREFOUNDATION_LIBRARY})
+endif()
+
 # Optional WebEngine components
 if(TARGET Qt6::WebEngineCore AND TARGET Qt6::WebEngineWidgets)
 	set(QT_LIBRARIES ${QT_LIBRARIES} Qt6::WebEngineCore Qt6::WebEngineWidgets)
