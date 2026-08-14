@@ -6,7 +6,7 @@
 #include <QTextCodec>
 #include "functions.h"
 #include "metatypes.h"
-#include "vendor/catch/src/catch2/catch_all.hpp"
+#include <catch2/catch_all.hpp>
 
 
 int main(int argc, char* argv[])
