@@ -34,5 +34,10 @@ class ButtonSettings
 };
 
 Q_DECLARE_METATYPE(ButtonSettings)
+// Qt5/6's meta-type system extends Q_DECLARE_METATYPE(T) to sequential
+// containers of T automatically; Qt4's doesn't - QList<ButtonSettings> (used
+// via qRegisterMetaType<QList<ButtonSettings>>() in main.cpp) needs its own
+// explicit declaration.
+Q_DECLARE_METATYPE(QList<ButtonSettings>)
 
 #endif // CUSTOM_BUTTONS_SETTINGS_H

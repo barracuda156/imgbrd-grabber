@@ -97,17 +97,18 @@ int main(int argc, char *argv[])
 	qRegisterMetaType<QList<ButtonSettings>>();
 
 	// Set window title according to the current build
+	// setApplicationDisplayName() doesn't exist in Qt4 (added Qt 5.0) and
+	// isn't a substitute for setApplicationName() above (that one needs to
+	// stay stable as "Grabber" - it keys where QSettings stores things,
+	// nightly vs. stable shouldn't split that); it was purely cosmetic
+	// window-title/dialog sugar Qt4 never had an equivalent for, dropped.
 	#ifdef NIGHTLY
 		QString commit(NIGHTLY_COMMIT);
 		if (!commit.isEmpty()) {
-			app.setApplicationDisplayName("Grabber Nightly - " + commit.left(8));
 			app.setApplicationVersion(QString(VERSION) + " - nightly " + commit.left(8));
 		} else {
-			app.setApplicationDisplayName("Grabber Nightly");
 			app.setApplicationVersion(QString(VERSION) + " - nightly");
 		}
-	#else
-		app.setApplicationDisplayName("Grabber");
 	#endif
 
 	// Copy settings files to writable directory

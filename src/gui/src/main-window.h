@@ -3,6 +3,7 @@
 
 #define CLOSED_TAB_HISTORY_MAX 20
 
+#include <QJsonObject>
 #include <QMainWindow>
 #include <QStack>
 #include <QSystemTrayIcon>
