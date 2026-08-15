@@ -1,5 +1,17 @@
 project(sites)
 
+# The compiled site JS (helper.js + */model.js) is committed on this branch, so
+# packaging builds on hosts without nodejs (old macOS, PowerPC) can skip the
+# npm/tsc toolchain entirely. Regenerate with 'npm run build' after editing .ts.
+option(PREBUILT_SITES "Use the committed pre-compiled site JS instead of running npm/tsc" OFF)
+if(PREBUILT_SITES)
+	if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/helper.js")
+		message(FATAL_ERROR "PREBUILT_SITES is set but sites/helper.js is missing")
+	endif()
+	add_custom_target(sites)
+	return()
+endif()
+
 # Get all TS files to transpile
 file(GLOB_RECURSE SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/**.ts")
 

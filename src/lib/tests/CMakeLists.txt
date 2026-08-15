@@ -7,8 +7,8 @@ if(DEFINED HEADLESS)
 	add_definitions(-DHEADLESS=1)
 endif()
 
-find_package(Qt6 COMPONENTS Core Gui Test Widgets REQUIRED)
-set(QT_LIBRARIES Qt6::Core Qt6::Gui Qt6::Test Qt6::Widgets)
+find_package(Qt4 REQUIRED QtCore QtGui QtTest)
+set(QT_LIBRARIES Qt4::QtCore Qt4::QtGui Qt4::QtTest)
 
 # Sources
 file(GLOB_RECURSE SOURCES "src/*.cpp" "../../tests/src/*.cpp")

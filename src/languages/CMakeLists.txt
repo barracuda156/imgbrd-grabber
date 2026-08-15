@@ -1,31 +1,17 @@
 set_directory_properties(PROPERTIES CLEAN_NO_CUSTOM 1) # Don't delete TS files
 
-find_package(Qt6 COMPONENTS LinguistTools REQUIRED)
-
-# Get two separate lists of TS files: one with only 'YourLanguage', and another with all other translations
-file(GLOB TS_FILES_FOR_TS "*.ts")
+# Qt4: only compile the shipped .ts into .qm (lrelease). The Qt6 build also re-ran
+# lupdate over the sources here ('YourLanguage' regeneration); that is a translator
+# workflow step, not a build requirement, and it rewrote source-tree files during
+# the build - dropped for the Qt4/package build.
 file(GLOB TS_FILES_FOR_QM "*.ts")
 include(ListFilterRegex)
 listFilterRegex(TS_FILES_FOR_QM "YourLanguage.ts$")
 
-# Source files (used for 'location' and 'context' in TS files)
-file(GLOB_RECURSE SOURCES
-	"${CMAKE_CURRENT_LIST_DIR}/../lib/src/*.h"
-	"${CMAKE_CURRENT_LIST_DIR}/../lib/src/*.cpp"
-	"${CMAKE_CURRENT_LIST_DIR}/../gui/src/*.h"
-	"${CMAKE_CURRENT_LIST_DIR}/../gui/src/*.cpp"
-	"${CMAKE_CURRENT_LIST_DIR}/../gui/src/*.ui"
-	"${CMAKE_CURRENT_LIST_DIR}/../cli/src/*.h"
-	"${CMAKE_CURRENT_LIST_DIR}/../cli/src/*.cpp")
+qt4_add_translation(QM_FILES ${TS_FILES_FOR_QM})
 
-qt_add_lupdate(TS_FILES ${TS_FILES_FOR_TS} SOURCES ${SOURCES})  # Re-generate TS and generate QM for 'YourLanguage'
-qt_add_lrelease(TS_FILES ${TS_FILES_FOR_QM})  # Only generate QM for actual translations
+add_custom_target(General_translations ALL DEPENDS ${QM_FILES})
 
-add_custom_target(General_translations)
-add_dependencies(General_translations ${PROJECT_NAME}_lupdate ${PROJECT_NAME}_lrelease)
-
-if(APPLE AND UNIX)
-	install(FILES ${QM_FILES} DESTINATION Grabber.app/Contents/Resources/languages)
-else()
-	install(FILES ${QM_FILES} DESTINATION share/Grabber/languages)
-endif()
+# The app resolves translations through savePath() -> <prefix>/share/Grabber/languages
+# on every platform; the .app bundle layout is assembled at packaging time (WP5).
+install(FILES ${QM_FILES} DESTINATION share/Grabber/languages)

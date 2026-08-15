@@ -2,8 +2,8 @@ project(cli VERSION ${VERSION})
 
 add_definitions(-DCLI=1)
 
-find_package(Qt6 COMPONENTS Core Gui Network REQUIRED)
-set(QT_LIBRARIES Qt6::Core Qt6::Gui Qt6::Network)
+find_package(Qt4 REQUIRED QtCore QtGui QtNetwork)
+set(QT_LIBRARIES Qt4::QtCore Qt4::QtGui Qt4::QtNetwork)
 
 file(GLOB_RECURSE SOURCES "src/*.cpp" "vendor/*.cpp")
 include_directories("src/" "../lib/src/" ".." ".")

@@ -30,12 +30,9 @@ if(USE_BREAKPAD)
 	endif()
 endif()
 
-# Qt libraries
-find_package(Qt6 COMPONENTS Core Concurrent Gui Network NetworkAuth Multimedia MultimediaWidgets Qml Sql Widgets Xml REQUIRED)
-if(NOT ANDROID)
-	find_package(Qt6 OPTIONAL_COMPONENTS WebEngineCore WebEngineWidgets)
-endif()
-set(QT_LIBRARIES Qt6::Core Qt6::Concurrent Qt6::Gui Qt6::Multimedia Qt6::MultimediaWidgets Qt6::Network Qt6::NetworkAuth Qt6::Qml Qt6::Sql Qt6::Widgets Qt6::Xml)
+# Qt libraries (Qt4: widgets live in QtGui; Multimedia dropped with video playback)
+find_package(Qt4 REQUIRED QtCore QtGui QtNetwork QtScript QtSql QtXml)
+set(QT_LIBRARIES Qt4::QtCore Qt4::QtGui Qt4::QtNetwork Qt4::QtScript Qt4::QtSql Qt4::QtXml)
 
 # Optional WebEngine components
 if(TARGET Qt6::WebEngineCore AND TARGET Qt6::WebEngineWidgets)
@@ -143,9 +140,9 @@ if(USE_BREAKPAD)
 endif()
 
 if(WIN32)
-	qt_add_executable(${PROJECT_NAME} WIN32 ${SOURCES} ${FORMS} ${UTILS_SOURCES})
+	add_executable(${PROJECT_NAME} WIN32 ${SOURCES} ${FORMS} ${UTILS_SOURCES})
 else()
-	qt_add_executable(${PROJECT_NAME} ${SOURCES} ${FORMS} ${UTILS_SOURCES})
+	add_executable(${PROJECT_NAME} ${SOURCES} ${FORMS} ${UTILS_SOURCES})
 endif()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE ${QT_LIBRARIES} ${LIBS} lib "cli-lib")

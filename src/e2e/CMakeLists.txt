@@ -1,7 +1,7 @@
 project(e2e)
 
-find_package(Qt6 COMPONENTS Core REQUIRED)
-set(QT_LIBRARIES Qt6::Core)
+find_package(Qt4 REQUIRED QtCore)
+set(QT_LIBRARIES Qt4::QtCore)
 
 file(GLOB_RECURSE SOURCES "src/*.cpp")
 include_directories("src/" "../lib/src/" "..")

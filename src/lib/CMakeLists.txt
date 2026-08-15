@@ -1,11 +1,8 @@
 project(lib VERSION ${VERSION})
 
-# Qt libraries
-find_package(Qt6 COMPONENTS Core Concurrent Gui Network NetworkAuth Qml Sql Xml REQUIRED) # Qt6::Gui required for some classes such as QPixmap
-if (NOT ANDROID)
-    find_package(Qt6 OPTIONAL_COMPONENTS WebEngineCore)
-endif()
-set(QT_LIBRARIES Qt6::Core Qt6::Concurrent Qt6::Gui Qt6::Network Qt6::NetworkAuth Qt6::Qml Qt6::Sql Qt6::Xml)
+# Qt4::QtGui required for some classes such as QPixmap; QtScript backs the QJSEngine shim
+find_package(Qt4 REQUIRED QtCore QtGui QtNetwork QtScript QtSql QtXml)
+set(QT_LIBRARIES Qt4::QtCore Qt4::QtGui Qt4::QtNetwork Qt4::QtScript Qt4::QtSql Qt4::QtXml)
 
 # Optional WebEngine component
 if(TARGET Qt6::WebEngineCore)
@@ -23,7 +20,8 @@ if(ANDROID)
 	set(QT_LIBRARIES ${QT_LIBRARIES} Qt6::CorePrivate)
 endif()
 
-# Lexbor
+# Lexbor (its cmake_minimum_required predates 3.5; keep CMake >= 4.0 from rejecting it)
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
 add_subdirectory(vendor/lexbor)
 set(LIBS ${LIBS} lexbor_static)
 include_directories("vendor/lexbor/source/")

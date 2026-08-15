@@ -8,8 +8,8 @@ if(DEFINED HEADLESS)
 endif()
 
 # Qt libs
-find_package(Qt6 COMPONENTS Core Test Widgets REQUIRED)
-list(APPEND QT_LIBRARIES Qt6::Core Qt6::Test Qt6::Widgets)
+find_package(Qt4 REQUIRED QtCore QtGui QtTest)
+list(APPEND QT_LIBRARIES Qt4::QtCore Qt4::QtGui Qt4::QtTest)
 
 # Sources
 include(ListFilterRegex)

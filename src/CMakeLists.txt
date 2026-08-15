@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.2)
+cmake_minimum_required(VERSION 3.5)
 
 enable_testing()
 
@@ -9,8 +9,8 @@ set(CMAKE_AUTORCC ON)
 set(ignoreMe "${QT_QMAKE_EXECUTABLE}") # Ignore "Manually-specified variables were not used by the project" warnings
 set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake/")
 
-# Use C++ 11 standard
-set(CMAKE_CXX_STANDARD 11)
+# Use C++ 14 standard (Catch2 v3 and gui already require 14; Qt4 headers are fine with it)
+set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -36,9 +36,6 @@ if(TRACE)
 	endif()
 endif()
 
-# Disable Qt dependency walking warnings
-set(QT_SILENCE_MISSING_DEPENDENCY_TARGET_WARNING ON)
-
 if((NOT DEFINED VERSION) OR ((DEFINED NIGHTLY) AND (NIGHTLY MATCHES "1")))
 	set(VERSION "7.14.0")
 else()
@@ -47,8 +44,10 @@ endif()
 project(Grabber VERSION ${VERSION})
 
 if(NOT DEFINED VERSION_PLATFORM)
-	if(CMAKE_SYSTEM_PROCESSOR MATCHES "[aA][mM][dD]64")
+	if(CMAKE_SYSTEM_PROCESSOR MATCHES "[aA][mM][dD]64|x86_64")
 		set(VERSION_PLATFORM "x64")
+	elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^ppc|^powerpc")
+		set(VERSION_PLATFORM "ppc")
 	else()
 		set(VERSION_PLATFORM "x86")
 	endif()
@@ -126,9 +125,9 @@ if(MSVC OR CMAKE_CXX_COMPILER MATCHES "cl\\.exe")
 	add_definitions(-DWIN_FILE_PROPS=1)
 endif()
 
-# Necessary to prevent "Target "Qt6::QmlIntegration" not found." errors on targets not using QML
-find_package(Qt6 COMPONENTS Qml REQUIRED)
-message(STATUS "Qt6 version: ${Qt6_VERSION}")
+# Qt 4 (FindQt4 + Qt4Macros are vendored in cmake/ since CMake 4.0 removed them)
+find_package(Qt4 4.8.0 REQUIRED QtCore QtGui QtNetwork QtScript QtSql QtXml QtTest)
+message(STATUS "Qt4 version: ${QTVERSION}")
 
 add_subdirectory(lib)
 add_subdirectory(gui)
@@ -150,11 +149,13 @@ install(DIRECTORY "sites" DESTINATION "share/Grabber"
 	PATTERN "resources" EXCLUDE
 	PATTERN "Sankaku" EXCLUDE
 	PATTERN "Tumblr" EXCLUDE)
-install(FILES "dist/linux/org.bionus.Grabber.desktop" DESTINATION "share/applications")
-install(FILES "dist/linux/hicolor/48x48/grabber.png" DESTINATION "share/icons/hicolor/48x48/apps")
-install(FILES "dist/linux/hicolor/96x96/grabber.png" DESTINATION "share/icons/hicolor/96x96/apps")
-install(FILES "dist/linux/hicolor/128x128/grabber.png" DESTINATION "share/icons/hicolor/128x128/apps")
-install(FILES "dist/linux/org.bionus.Grabber.metainfo.xml" DESTINATION "share/metainfo")
+if(NOT APPLE)
+	install(FILES "dist/linux/org.bionus.Grabber.desktop" DESTINATION "share/applications")
+	install(FILES "dist/linux/hicolor/48x48/grabber.png" DESTINATION "share/icons/hicolor/48x48/apps")
+	install(FILES "dist/linux/hicolor/96x96/grabber.png" DESTINATION "share/icons/hicolor/96x96/apps")
+	install(FILES "dist/linux/hicolor/128x128/grabber.png" DESTINATION "share/icons/hicolor/128x128/apps")
+	install(FILES "dist/linux/org.bionus.Grabber.metainfo.xml" DESTINATION "share/metainfo")
+endif()
 
 add_subdirectory(sites)
 add_dependencies(gui sites)
